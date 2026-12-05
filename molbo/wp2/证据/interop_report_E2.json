@@ -1,0 +1,46 @@
+{
+  "rdkit": "2023.09.6",
+  "n": 110,
+  "oracles": {
+    "qed": {
+      "status": "pass",
+      "nan_mask_match": true,
+      "max_abs_diff": 4.994893387788579e-13,
+      "n_drift": 0,
+      "drift_rows": [],
+      "strict": false
+    },
+    "logp_sa": {
+      "status": "pass",
+      "nan_mask_match": true,
+      "max_abs_diff": 4.671818487622659e-12,
+      "n_drift": 0,
+      "drift_rows": [],
+      "strict": false
+    },
+    "drd2": {
+      "status": "pass",
+      "nan_mask_match": true,
+      "max_abs_diff": 2.778333119124454e-13,
+      "n_drift": 0,
+      "drift_rows": [],
+      "strict": true
+    },
+    "jnk3": {
+      "status": "pass",
+      "nan_mask_match": true,
+      "max_abs_diff": 0.0,
+      "n_drift": 0,
+      "drift_rows": [],
+      "strict": true
+    },
+    "gsk3b": {
+      "status": "pass",
+      "nan_mask_match": true,
+      "max_abs_diff": 0.0,
+      "n_drift": 0,
+      "drift_rows": [],
+      "strict": true
+    }
+  }
+}
