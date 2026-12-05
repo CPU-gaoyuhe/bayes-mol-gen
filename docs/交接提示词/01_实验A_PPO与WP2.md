@@ -10,9 +10,9 @@
 
 # 第一步：先读
 
-1. `I:\论文\bayes-mol-gen\docs\方案_定稿_v1.0.md` §3（实验设计）、§5（WP2）、§4（统计口径）
-2. `I:\论文\bayes-mol-gen\docs\分工与交付接口_v2.md` §2.2（你的任务表）、§3 契约、§4.1 环境锁、§5.1 内容包
-3. `I:\论文\bayes-mol-gen\molbo\contracts.py` —— `RunRecord` 列名与 manifest 字段，**你的 run 必须能直接被 `collect_stats.py` 汇总**
+1. `docs/方案_定稿_v1.0.md` §3（实验设计）、§5（WP2）、§4（统计口径）
+2. `docs/分工与交付接口_v2.md` §2.2（你的任务表）、§3 契约、§4.1 环境锁、§5.1 内容包
+3. `molbo/contracts.py` —— `RunRecord` 列名与 manifest 字段，**你的 run 必须能直接被 `collect_stats.py` 汇总**
 
 读完先给 5 行"我理解的现状"，确认后再动手。
 
@@ -20,7 +20,7 @@
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `I:\论文\bayes-mol-gen`（clone 或组长给的 `bayes-mol-gen.bundle`） |
+| 仓库 | `https://github.com/CPU-gaoyuhe/bayes-mol-gen`（clone 或组长给的 `bayes-mol-gen.bundle`） |
 | 写域（独占） | `molbo/baselines/ppo/`、`molbo/wp2/`、`configs/{ppo,wp2}.yaml` |
 | 只读区 | `molbo/contracts.py`、`molbo/{gen,acq,loop,stats}`、`pools/`、`report/`、`slides/` |
 | 分支 | `feat/ppo`，每日 22:00 推；推不动 30 min 内解决不了 → `git format-patch` 发组长 |
