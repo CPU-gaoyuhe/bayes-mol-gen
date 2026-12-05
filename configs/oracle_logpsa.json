@@ -1,0 +1,30 @@
+{
+  "schema": "oracle_logpsa/v1",
+  "oracle": "logp_sa",
+  "scheme": "0.5*z(logP) + 0.5*(-z(SA))",
+  "std_ddof": 0,
+  "logp_mean": 2.440135513000001,
+  "logp_std": 1.462087875798838,
+  "sa_mean": 3.0708823964385417,
+  "sa_std": 0.8516030036480212,
+  "reference": {
+    "source": "/mnt/i/论文/data/zinc250k.smiles",
+    "source_sha256": "df0aa677c770f15c9943684d6600cba8e7076c67be6a090c12f24da3aaa55b70",
+    "source_n_lines": 249455,
+    "n_unique": 249455,
+    "n": 10000,
+    "seed": 20261205,
+    "sample_sha256": "2bd542d5b3c4baeb1a7c176db8d684e1134bf22111c532c0debf44b30e89585d",
+    "logp_q01": -1.5447189999999995,
+    "logp_q99": 5.158961200000005,
+    "sa_q01": 1.7772097865621022,
+    "sa_q99": 5.5630454360418895,
+    "logp_min": -5.189899999999998,
+    "logp_max": 7.812100000000007,
+    "sa_min": 1.3856218682659325,
+    "sa_max": 7.289282840617412
+  },
+  "note": "常数先于实验固定，不依赖候选池；换参考集须重生成并更新 manifest 引用",
+  "env_id": "E1",
+  "created_at": "2026-12-05T15:08:38+08:00"
+}

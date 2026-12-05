@@ -33,20 +33,54 @@ def _norm(smi: str) -> str:
     return smi.strip()
 
 
-def load_source(spec: str, smiles_file: str | None) -> list[str]:
-    """取候选 SMILES 全集（去重前）。"""
+ZINC_LOCAL_CANDIDATES = (
+    "data/zinc250k.smiles",
+    "../data/zinc250k.smiles",
+    "/mnt/i/论文/data/zinc250k.smiles",
+)
+# 组级决策 2026-12-05：官方池一律从本地文档化文件取源，禁运行时联网。
+ZINC_SHA256 = "df0aa677c770f15c9943684d6600cba8e7076c67be6a090c12f24da3aaa55b70"
+
+
+def load_source(spec: str, smiles_file: str | None, allow_network: bool = False):
+    """取候选 SMILES 全集（去重前）。返回 (smiles, 解析到的路径或 None)。"""
     if smiles_file:
         with open(smiles_file, encoding="utf-8") as fh:
             raw = [_norm(x) for x in fh if x.strip()]
-        return raw
+        return raw, smiles_file
     if spec.startswith("tdc:"):
+        if not allow_network:
+            raise SystemExit(
+                f"禁止运行时联网取源（{spec}）：官方池必须用本地 ZINC 文件。\n"
+                "  用法：--source file:zinc250k.smiles\n"
+                "  确需联网请显式加 --allow-network-source 并说明原因。"
+            )
         name = spec.split(":", 1)[1]
         from tdc.generation import MolGen
 
         data = MolGen(name=name).get_data()
         col = "smiles" if "smiles" in data.columns else data.columns[0]
-        return [_norm(s) for s in data[col].tolist()]
-    raise SystemExit(f"未知来源 {spec!r}；用 --smiles-file 或 --source tdc:ZINC")
+        return [_norm(s) for s in data[col].tolist()], None
+    if spec.startswith("file:"):
+        want = spec.split(":", 1)[1]
+        src = None
+        for c in (want, *ZINC_LOCAL_CANDIDATES):
+            if os.path.exists(c):
+                src = c
+                break
+        if src is None:
+            raise SystemExit(
+                f"找不到本地源 {want!r}；候选：\n  " + "\n  ".join(ZINC_LOCAL_CANDIDATES)
+            )
+        with open(src, encoding="utf-8") as fh:
+            raw = [_norm(x) for x in fh if x.strip()]
+        got = sha256_text_list(raw)
+        if want.endswith("zinc250k.smiles") and got != ZINC_SHA256:
+            raise SystemExit(f"本地 ZINC sha256 不符：{got} != {ZINC_SHA256}")
+        return raw, src
+    raise SystemExit(
+        f"未知来源 {spec!r}；用 --source file:zinc250k.smiles 或 --smiles-file"
+    )
 
 
 def sha256_text_list(xs: list[str]) -> str:
@@ -62,7 +96,9 @@ def main(argv=None) -> int:
     ap.add_argument("--oracle", required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--n", type=int, default=50000)
-    ap.add_argument("--source", default="tdc:ZINC")
+    ap.add_argument("--source", default="file:zinc250k.smiles")
+    ap.add_argument("--allow-network-source", action="store_true",
+                    help="允许运行时联网取源（默认禁止；官方池固定本地 ZINC）")
     ap.add_argument("--smiles-file", default=None)
     ap.add_argument("--out", default="pools")
     ap.add_argument("--batch", type=int, default=256)
@@ -79,7 +115,7 @@ def main(argv=None) -> int:
             print(f"[skip] 已存在且完整：{pool_path}（n_valid={old['n_valid']}）")
             return 0
 
-    raw = load_source(args.source, args.smiles_file)
+    raw, src_path = load_source(args.source, args.smiles_file, args.allow_network_source)
     # 去重后按 seed 定序采样：同 (source, seed, n) ⇒ 同一批分子（可复现）
     uniq = sorted(set(raw))
     rng = np.random.default_rng(args.seed)
