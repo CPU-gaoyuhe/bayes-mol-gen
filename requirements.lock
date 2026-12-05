@@ -1,5 +1,5 @@
 # requirements.lock —— 由 scripts/freeze_env.py 生成，勿手改
-# env_id=E1  label=wsl-gpu-cu132
+# env_id=E1  label=lead-dedicated-wsl
 accelerate==0.33.0
 aiobotocore==2.26.0
 aiohappyeyeballs==2.7.1
@@ -124,7 +124,7 @@ psutil==7.2.2
 ptyprocess==0.7.0
 pure_eval==0.2.4
 pyarrow-hotfix==0.7
-pyarrow==26.0.1
+pyarrow==14.0.2
 pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.0
