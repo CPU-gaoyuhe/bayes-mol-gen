@@ -145,6 +145,7 @@ class _TDCOracle:
 
     def __init__(self, key: str, sign: float = 1.0):
         self.key = key
+        self.name = key  # contracts.Oracle 要求 name: str
         self.sign = sign
         self._model = None
 
@@ -172,17 +173,36 @@ class _TDCOracle:
         out[idx] = self.sign * preds
         return out
 
+    def score(self, smiles: Sequence[str]) -> np.ndarray:
+        """``contracts.Oracle`` 要求的入口（与 ``__call__`` 等价）。"""
+        return self(smiles)
+
+
+class _FnOracle:
+    """把纯函数包成带 ``.score`` 的可调用对象，满足 ``contracts.Oracle``。"""
+
+    def __init__(self, key: str, fn):
+        self.key = key
+        self.name = key  # contracts.Oracle 要求 name: str
+        self._fn = fn
+
+    def score(self, smiles: Sequence[str]) -> np.ndarray:
+        return self._fn(smiles)
+
+    def __call__(self, smiles: Sequence[str]) -> np.ndarray:
+        return self.score(smiles)
+
 
 # --------------------------------------------------------------------------- #
 # 工厂
 # --------------------------------------------------------------------------- #
 def make_oracle(name: str):
-    """返回 ``score(list[str]) -> np.ndarray``，可直接实现 ``contracts.Oracle``。"""
+    """返回实现 ``contracts.Oracle``（``.score``）且可调用的打分器。"""
     key = name.lower()
     if key == "qed":
-        return qed
+        return _FnOracle("qed", qed)
     if key == "logp_sa":
-        return logp_sa
+        return _FnOracle("logp_sa", logp_sa)
     if key in ("drd2", "jnk3", "gsk3b"):
         return _TDCOracle(key, sign=1.0)
     if key in ("caco2_wang", "bbb_martins"):
