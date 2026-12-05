@@ -615,8 +615,55 @@ class TestVAEBackbone(unittest.TestCase):
             self.assertEqual(sum(1 for e in evs if e.charged), 6)
             man = RunRecord.load(out / "manifest.json")
             man.validate()
-            self.assertEqual(man.ckpt_sha256, "stub")
+            self.assertEqual(man.ckpt_sha256, "stub:unsafe")
 
+
+    def test_empty_ckpt_sha_is_rejected(self):
+        """组长审查 §1 [P0]：空串会让「同编码器」断言退化成恒真。"""
+
+        class NoSha:
+            latent_dim = 4
+            ckpt_sha256 = ""
+
+            def encode(self, s):
+                return np.zeros((len(s), 4), np.float32)
+
+            def decode(self, z):
+                return ["CCO"] * len(z)
+
+        with self.assertRaises(RuntimeError):
+            VAEBackbone(NoSha())
+
+    def test_empty_ckpt_sha_allowed_when_explicitly_opted_out(self):
+        class NoSha:
+            latent_dim = 4
+            ckpt_sha256 = ""
+
+            def encode(self, s):
+                return np.zeros((len(s), 4), np.float32)
+
+            def decode(self, z):
+                return ["CCO"] * len(z)
+
+        bb = VAEBackbone(NoSha(), require_ckpt_sha=False)
+        self.assertEqual(bb.checkpoint_sha256, "")
+
+    def test_sample_requires_explicit_rng(self):
+        """组长审查 §3：默认固定种子会让探索静默失效。"""
+        bb = self._bb()
+        with self.assertRaises(ValueError):
+            bb.sample(5)
+
+    def test_stub_uses_all_latent_dims(self):
+        """组长审查 §2：只用前两维会让映射退化，诱导假结论。"""
+        bb = self._bb(latent_dim=8)
+        z1 = np.zeros((2, 8), dtype=np.float32)
+        z2 = z1.copy()
+        z2[:, 7] = 0.5
+        self.assertNotEqual(bb.decode(z1), bb.decode(z2))
+
+    def test_stub_sha_is_flagged_unsafe(self):
+        self.assertEqual(VAEBackbone(StubVAE(VALID)).checkpoint_sha256, "stub:unsafe")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
