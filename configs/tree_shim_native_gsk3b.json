@@ -1,0 +1,23 @@
+{
+  "schema": "tree_shim_native_check/v1",
+  "oracle": "gsk3b",
+  "native_sklearn": "1.2.2",
+  "pkl": "oracle/gsk3b_current.pkl",
+  "n": 64,
+  "max_abs_diff": 0.0,
+  "bit_identical": true,
+  "native_head": [
+    0.01,
+    0.01,
+    0.0,
+    0.03,
+    0.0
+  ],
+  "shim_head": [
+    0.01,
+    0.01,
+    0.0,
+    0.03,
+    0.0
+  ]
+}

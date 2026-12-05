@@ -4,7 +4,7 @@
     "shim": "tdc_load_pickled_model/tree_missing_go_to_left",
     "patched": true,
     "fill": 0,
-    "trees_rebuilt": 100,
+    "trees_rebuilt": 200,
     "sklearn": "1.9.1"
   },
   "checks": {
@@ -16,6 +16,7 @@
   "verdict": "PASS",
   "log": [
     "A drd2_reproduce_parquet  n=64  bit_identical=True",
-    "B jnk3    fill0_vs_fill1_identical=True  n=64  finite=64  mean=+0.0150 sd=0.0349"
+    "B jnk3    fill0_vs_fill1_identical=True  n=64  finite=64  mean=+0.0150 sd=0.0349",
+    "B gsk3b   fill0_vs_fill1_identical=True  n=64  finite=64  mean=+0.0267 sd=0.0275"
   ]
 }
