@@ -88,6 +88,7 @@ class OnlineRunner:
         n_candidates: int = 2000,
         per_round_quota: Optional[int] = None,
         n_rounds: Optional[int] = None,
+        selector: Optional[object] = None,
         charge_policy: Optional[ChargePolicy] = None,
         env_id: str = "E2",
         git_commit: Optional[str] = None,
@@ -121,6 +122,7 @@ class OnlineRunner:
         self.budget = int(budget)
         self.n_candidates = int(n_candidates)
         self.per_round_quota = per_round_quota
+        self.selector = selector
         self.n_rounds = None if n_rounds is None else int(n_rounds)
         if self.n_rounds is not None:
             if self.n_rounds <= 0:
@@ -128,6 +130,12 @@ class OnlineRunner:
             if self.n_rounds > self.budget:
                 raise ValueError(
                     f"n_rounds={self.n_rounds} 大于 budget={self.budget}，每轮配额会是 0"
+                )
+            # 组长 §3.1：要求 budget % n_rounds == 0，避免余数进最后一轮造成轮次不均
+            if self.budget % self.n_rounds != 0:
+                raise ValueError(
+                    f"budget={self.budget} 不能被 n_rounds={self.n_rounds} 整除；"
+                    "四个在线方法必须共用同一 n_rounds，且轮次配额要均等"
                 )
         self.charge_policy = charge_policy or ChargePolicy()
         self.env_id = env_id
@@ -162,6 +170,7 @@ class OnlineRunner:
             "seed": self.seed,
             "charge_policy": self.charge_policy.to_dict(),
             "policy": self.policy.state_dict(),
+            "selector": getattr(self.selector, "state_dict", lambda: None)() if self.selector else None,
         }
         if path.is_file():
             old = json.loads(path.read_text(encoding="utf-8"))
@@ -274,7 +283,15 @@ class OnlineRunner:
                 raise ValueError(
                     f"backbone.decode 返回 {len(smiles)} 条，与入参 {len(latents)} 不符"
                 )
+            if self.selector is not None:
+                # 先按选点器排序，计分只覆盖它挑出的前若干条
+                want = quota if quota is not None else len(smiles)
+                picked = self.selector.select(smiles, want)
+                smiles = [smiles[i] for i in picked]
+                latents = latents[picked]
             rewards = self.scorer.score_batch(smiles, round_idx=r, limit=quota)
+            if self.selector is not None:
+                self.selector.observe(smiles, rewards)
             diag = self.policy.update(latents, rewards)
 
             charged = self.ledger.used - used_before

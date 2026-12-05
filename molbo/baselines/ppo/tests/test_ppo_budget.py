@@ -27,6 +27,11 @@ from molbo.baselines.ppo.budget import (  # noqa: E402
     ChargePolicy,
     read_events,
 )
+from molbo.baselines.ppo.controls import (  # noqa: E402
+    ACQSelector,
+    RandomSelector,
+    load_lambda,
+)
 from molbo.baselines.ppo.policy import RandomLatentPolicy  # noqa: E402
 from molbo.baselines.ppo.runner import OnlineRunner  # noqa: E402
 from molbo.baselines.ppo.scoring import AccountingScorer  # noqa: E402
@@ -280,15 +285,10 @@ class TestOnlineRunner(unittest.TestCase):
         self.assertEqual(per_round, {r: 2 for r in range(5)})
         self.assertEqual(sum(1 for e in evs if e.charged), 10)
 
-    def test_remainder_goes_to_last_round(self):
-        """budget=11 / n_rounds=3 → 3, 3, 5。"""
-        self._runner(11, n_rounds=3).run()
-        evs = read_events(self.dir / "ledger.jsonl")
-        per_round = {}
-        for e in evs:
-            if e.charged:
-                per_round[e.round] = per_round.get(e.round, 0) + 1
-        self.assertEqual(per_round, {0: 3, 1: 3, 2: 5})
+    def test_budget_must_divide_rounds(self):
+        """组长 §3.1：budget % n_rounds 必须为 0。"""
+        with self.assertRaises(ValueError):
+            self._runner(11, n_rounds=3)
 
     def test_resume_completes_remaining_rounds(self):
         r = self._runner(8, n_rounds=4)
@@ -329,6 +329,62 @@ class TestOnlineRunner(unittest.TestCase):
     def test_n_rounds_greater_than_budget(self):
         with self.assertRaises(ValueError):
             self._runner(3, n_rounds=5)
+
+
+class TestOnlineControls(unittest.TestCase):
+    def test_random_selector_returns_k_distinct(self):
+        sel = RandomSelector(seed=1)
+        idx = sel.select(VALID, 5)
+        self.assertEqual(len(idx), 5)
+        self.assertEqual(len(set(idx)), 5)
+        self.assertTrue(all(0 <= i < len(VALID) for i in idx))
+
+    def test_random_selector_clamps_k(self):
+        sel = RandomSelector(seed=0)
+        self.assertEqual(len(sel.select(VALID, 999)), len(VALID))
+        self.assertEqual(sel.select(VALID, 0), [])
+
+    def test_acq_selector_without_observation_takes_head(self):
+        sel = ACQSelector("ei", seed=0)
+        self.assertEqual(sel.select(VALID, 3), [0, 1, 2])
+        self.assertEqual(sel.n_observed, 0)
+
+    def test_acq_selector_uses_gp_after_observe(self):
+        sel = ACQSelector("ucb", beta=1.0, seed=0)
+        sel.observe(VALID[:6], np.linspace(0.1, 0.9, 6))
+        self.assertEqual(sel.n_observed, 6)
+        idx = sel.select(VALID, 4)
+        self.assertEqual(len(idx), 4)
+        self.assertTrue(all(0 <= i < len(VALID) for i in idx))
+
+    def test_acq_selector_drops_nan_rewards(self):
+        sel = ACQSelector("ei", seed=0)
+        sel.observe(["CCO", "bad_smiles"], np.array([0.5, np.nan]))
+        self.assertEqual(sel.n_observed, 1)
+
+    def test_vpei_requires_lambda_file(self):
+        with self.assertRaises(FileNotFoundError):
+            ACQSelector("vp_ei", lambda_path="/nonexistent/vp_ei_lambda.json")
+
+    def test_load_lambda_reads_variants(self):
+        import json as _json
+        import tempfile as _tf
+
+        for payload in ({"lambda": 0.3}, {"lam": 0.4}, {"selected": {"value": 0.2}}):
+            with _tf.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
+                _json.dump(payload, fh)
+                path = fh.name
+            self.assertGreater(load_lambda(path), 0)
+
+    def test_unknown_method_rejected(self):
+        with self.assertRaises(ValueError):
+            ACQSelector("nope")
+
+    def test_selector_state_dict(self):
+        sel = ACQSelector("ei", seed=0)
+        st = sel.state_dict()
+        self.assertEqual(st["method"], "ei")
+        self.assertEqual(st["kernel"], "tanimoto")
 
 
 if __name__ == "__main__":
