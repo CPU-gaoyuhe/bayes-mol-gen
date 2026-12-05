@@ -262,15 +262,20 @@ class TestConformal(unittest.TestCase):
 class TestOfficialSplitSchema(unittest.TestCase):
     """组长 schema scaffold_split/v1：分区嵌在 partitions 下，另有 conflict_rows。"""
 
-    def _write(self, payload):
-        import json as _json
+    def setUp(self):
         import tempfile
+
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+
+    def _write(self, payload, name: str | None = None):
+        import json as _json
         from pathlib import Path as _P
 
-        tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
-        _json.dump(payload, tmp, ensure_ascii=False)
-        tmp.close()
-        return _P(tmp.name)
+        # 用 setUp 里的临时目录：测试结束自动清理，不在 CWD 留 tmp*.json
+        path = _P(self._tmpdir.name) / (name or f"split_{len(list(_P(self._tmpdir.name).iterdir()))}.json")
+        path.write_text(_json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return path
 
     def test_nested_partitions_are_read(self):
         path = self._write({
