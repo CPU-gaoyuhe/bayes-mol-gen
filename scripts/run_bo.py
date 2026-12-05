@@ -68,6 +68,12 @@ def main(argv=None) -> int:
     ap.add_argument("--lam", type=float, default=0.0)
     ap.add_argument("--beta", type=float, default=2.0)
     ap.add_argument("--init-n", type=int, default=10)
+    ap.add_argument(
+        "--kernel",
+        default="tanimoto",
+        choices=["tanimoto", "matern"],
+        help="GP 核：tanimoto（默认，二值指纹相似度核）或 matern（旧口径，仅复现用）",
+    )
     ap.add_argument("--runs-dir", default="runs")
     ap.add_argument("--smoke", action="store_true", help="烟测：budget 压到 ≤20 并标注")
     args = ap.parse_args(argv)
@@ -94,6 +100,7 @@ def main(argv=None) -> int:
         "lam": args.lam,
         "beta": args.beta,
         "init_n": args.init_n,
+        "kernel": args.kernel,
         "pool_sha256": pool_sha,
         "molbo_version": "0.1.0",
     }
@@ -136,6 +143,7 @@ def main(argv=None) -> int:
             lam=args.lam,
             beta=args.beta,
             init_n=args.init_n,
+            kernel=args.kernel,
         )
     except Exception as exc:  # noqa: BLE001 —— 失败必须留痕，不许静默丢 run
         rec.status = "failed"
