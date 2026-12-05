@@ -60,6 +60,39 @@ python scripts/calibrate_logpsa.py          # → configs/oracle_logpsa.json
 - 常数来自 ZINC 参考集而非候选池，属**自定口径**（方案未定义）；换参考集必须重生成并更新 manifest 引用，
   否则前后实验不可比。
 
+## 决策 D3：跨 oracle 的唯一合法聚合量 = "参考集 σ 单位"
+
+**问题**：能不能既让五 oracle 的数值可跨 oracle 读，又保留"参考集均值为 0"的解释？
+
+**答**：能，但要换的是"报什么量"，不是"怎么归一化"。
+
+1. **z-score 本身就是同一把尺**：`z = (score − μ_ref)/σ_ref`。只要**五个 oracle 用同一个参考集、同一份样本**定 μ_ref/σ_ref，
+   那么 z 在生产上就是可加的，读数 = "比参考集均值多出几个 σ"。参考集均值 0 与跨 oracle 可比**在定义上同时成立**。
+2. **min-max 反而两样都毁**：它把均值 0 抹掉，且 QED（本来就 [0,1] 且左偏）与 DRD2（预测值集中在 0.005 附近）
+   会被压成形状完全不同的分布，最小最大值还随参考集抖动。**不采用**。
+3. **但"跨 oracle 比绝对值"在任何归一化下都不做**——0.7 的 QED 与 0.7 的 DRD2 不是同一个物理量，
+   尺度对齐不等于语义对齐。因此分级：
+   - **主表**：oracle 内配对 Δ 与 P(Δ>0)，永不跨 oracle 混排；
+   - **跨 oracle 唯一聚合**：`Δ/σ_ref`（方法把目标推进了几个参考 σ）与 rank。这两者才是有定义的跨 oracle 量。
+4. **前提检查（必须做）**：σ_ref 得可辨识。若某 oracle 在参考集上几乎常数（ML 打分器饱和），
+   `Δ/σ_ref` 会被放大成噪声 → 该 oracle 只报 rank，并在此文档登记。
+   实现：`scripts/calibrate_oracles_ref.py` → `configs/oracle_refstats.json`（含 `sd_rel`、`n_unique_10k`、`deterministic` 三项可辨识性指标）。
+
+## logP-SA 计算源声明（写进正文，逐条可复现）
+
+| 项 | 声明值 |
+|---|---|
+| 库 / 版本 | RDKit（E1 实测版本见 `configs/oracle_refstats.json` 的 `tooling.rdkit`） |
+| logP 实现 | `rdkit.Chem.Crippen.MolLogP`，**原始值，不做任何变换/截断** |
+| SA 实现 | `rdkit.Chem.RDConfig.sascorer.calculateScore`（Ertl & Schuffenhauer, 2009） |
+| 复合方式 | `score = 0.5·z(logP) + 0.5·(−z(SA))`，两项等权 |
+| z 常数 | `logp_mean=2.4401, logp_std=1.4621, sa_mean=3.0709, sa_std=0.8516`（ddof=0） |
+| 常数来源 | `zinc250k.smiles`（sha256 `df0aa677…`）的 **n=10000、REF_SEED=20261205** 子集 |
+| 参考集指纹 | `sample_sha256` 前缀 `2bd542d5b3c4baeb`（`configs/oracle_logpsa.json`） |
+| 常数冻结声明 | 常数**不来自候选池**、不由实验期间重算；参考集与任何 run seed(0–4/1000–1009)、池 seed 不相交 |
+| 取值域 | 无界 z 复合量，参考集上约 [−4.2, 1.8]，**不在 [0,1]**；非法 SMILES → `nan`（不填 0） |
+| 生成命令 | `python scripts/calibrate_logpsa.py`（唯一入口，代码内无硬编码常数） |
+
 ## 与 12/12 主表的关系
 
 - 五 oracle 的池全部用同一 `--source`（D1）与同一 seed 抽样，保证**跨 oracle 同一批分子**；
