@@ -1,0 +1,64 @@
+# 任务 A · PPO-latent 在线生成配置（席位 4 独占文件）
+# 需 pyyaml 才能加载；本机（2026-12-06）未装，先导用 CLI 参数跑，
+# E2 正式环境按组长 requirements.lock 建好后再切到本文件。
+
+seat: A
+env_id: E2
+
+# 组长 v1 §1-#13 + §5：在线 run 只进 runs_online/，禁止写 runs/
+output:
+  root: runs_online/
+
+# 组长 v1 §0-#24：2000 候选作废；quota = budget // n_rounds，余数进最后一轮
+budget:
+  unit: oracle_calls
+  # 一次 run 的计费总量恒等于 budget
+  levels: [100, 500]
+  n_rounds: 10          # 先声明轮数（待组长确认具体值）
+
+oracle:
+  # 仅这三个（PMO 标量奖励，不要求可微）
+  names: [drd2, jnk3, gsk3b]
+  # oracle 字段自动加 ppo: 前缀，见 molbo/baselines/ppo/runner.py
+  namespace: ppo
+
+seeds:
+  pilot: [0, 1, 2, 3, 4]
+  formal: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009]
+
+decoding:
+  # 每轮解码多少候选（这是候选数，不是预算）
+  n_candidates: 2000
+
+policy:
+  name: ppo_latent
+  latent_dim: 56        # 定稿 §2：GRU VAE，latent 56 主 / 128 备
+  # 训练超参来自 JNK3 的 5 个预跑 seed，结果只进附录 A
+  grid:
+    lambda: [0.0, 0.1, 0.5, 1.0, adaptive]
+    beta: [0.5, 1.0, 2.0]
+    batch: [64, 256]
+
+charge_policy:
+  # 只对「有效且首次」评分计费；非法/重复/缓存/失败记事件不计费
+  charge_ok: true
+  charge_invalid: false
+  charge_duplicate: false
+  charge_cached: false
+  charge_failed: false
+
+initial_design:
+  # 组长 v1 §1-#15：B0 = 10，只依赖 seed，不依赖方法
+  b0: 10
+  depends_on: seed
+
+checkpoint:
+  # 正式 VAE 由组长 12/10 交付；旧 epoch-3.pt 仅用于机制联调并标 pilot
+  pilot: molbo03/data/vae/epoch-3.pt
+  pilot_sha256: 40af51e72ff5cfc3c3d9f9df856ca7f2783eefd9c2802dc15809156130488f8b
+  formal: null
+
+online_controls:
+  # 组长 v1.1 §6：在线对照方法只覆盖 DRD2
+  oracle: drd2
+  methods: [LSBO-EI-online, VP-EI-online, Random-online]
