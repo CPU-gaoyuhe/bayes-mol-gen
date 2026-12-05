@@ -61,6 +61,11 @@ def load_ref() -> tuple[list[str], str]:
     return [uniq[i] for i in idx], src
 
 
+# σ_ref 可辨识性判据（D3 追加裁定）。全部判据只影响"标注"，不影响数值是否报出。
+SD_IDENT_MIN_REL = 1e-3   # σ/(q99−q01) 下限：低于此视为浮点噪声尺度
+UNIQ_MIN = 100            # 10k 参考集上的不同取值数下限：低于此 σ 是格点量化伪影
+
+
 def main() -> int:
     ref, src = load_ref()
     probe = ref[:200]
@@ -109,6 +114,20 @@ def main() -> int:
         q01, q99 = float(np.quantile(ok, 0.01)), float(np.quantile(ok, 0.99))
         sd = float(ok.std(ddof=0))
         span = q99 - q01
+        sd_rel = float(sd / span) if span > 0 else None
+        n_unique = int(np.unique(np.round(ok, 12)).size)
+        # ── σ_ref 可辨识性标注：数值照报，只有标注随判据变化 ──────────────
+        # 任一项不过 → 该 oracle 的 Δ/σ_ref 仍进表，但必须带 flag 一起读。
+        if not det:
+            sd_flag = "nondeterministic"   # 同一 SMILES 两次打分不同 → σ 无定义
+        elif span <= 0.0:
+            sd_flag = "degenerate"         # q99 == q01 → 分母恒 0
+        elif sd_rel <= SD_IDENT_MIN_REL:
+            sd_flag = "noise_floor"        # σ 仅浮点噪声量级 → Δ/σ_ref 被放大到无意义
+        elif n_unique < UNIQ_MIN:
+            sd_flag = "low_resolution"     # 取值格点过粗 → σ 是量化伪影
+        else:
+            sd_flag = "ok"
         ent = {
             "n_valid": int(ok.size),
             "mean": float(ok.mean()),
@@ -117,14 +136,16 @@ def main() -> int:
             "max": float(ok.max()),
             "q01": q01,
             "q99": q99,
-            "sd_rel": float(sd / span) if span > 0 else None,
-            "n_unique_10k": int(np.unique(np.round(ok, 12)).size),
+            "sd_rel": sd_rel,
+            "n_unique_10k": n_unique,
             "deterministic": det,
+            "sd_identifiable": sd_flag == "ok",
+            "sd_flag": sd_flag,
         }
         out["oracles"][name] = ent
         print(f"{name:8s} {ok.size:5d} {ok.mean():9.4f} {sd:9.4f} {q01:9.4f} {q99:9.4f} "
-              f"{ent['sd_rel'] if ent['sd_rel'] is None else round(ent['sd_rel'], 3):>7} "
-              f"{ent['n_unique_10k']:6d} {str(det):>5s}")
+              f"{'None' if sd_rel is None else format(sd_rel, '.3f'):>7} "
+              f"{n_unique:6d} {str(det):>5s}  {sd_flag}")
 
     os.makedirs("configs", exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:

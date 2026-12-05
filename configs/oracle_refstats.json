@@ -1,0 +1,93 @@
+{
+  "schema": "oracle_refstats/v1",
+  "reference": {
+    "source": "/mnt/i/论文/data/zinc250k.smiles",
+    "source_sha256": "df0aa677c770f15c9943684d6600cba8e7076c67be6a090c12f24da3aaa55b70",
+    "n": 10000,
+    "seed": 20261205,
+    "sample_sha256": "2bd542d5b3c4baeb1a7c176db8d684e1134bf22111c532c0debf44b30e89585d"
+  },
+  "tooling": {
+    "rdkit": "2023.09.6",
+    "numpy": "1.26.4",
+    "logp_impl": "rdkit.Chem.Crippen.MolLogP (raw, no transform)",
+    "sa_impl": "rdkit.Chem.RDConfig.sascorer.calculateScore (Ertl & Schuffenhauer 2009)",
+    "logpsa_scale": "0.5*z(logP)+0.5*(-z(SA)), z from configs/oracle_logpsa.json",
+    "tdc_note": "DRD2/JNK3/GSK3B = TDC 预训练模型原始输出（未加符号变换）"
+  },
+  "std_ddof": 0,
+  "oracles": {
+    "qed": {
+      "n_valid": 10000,
+      "mean": 0.7294395976619867,
+      "std": 0.14097349993310013,
+      "min": 0.18433248356164908,
+      "max": 0.9479571325539018,
+      "q01": 0.3283321760247185,
+      "q99": 0.9331114434580128,
+      "sd_rel": 0.23309909503246845,
+      "n_unique_10k": 9990,
+      "deterministic": true,
+      "sd_identifiable": true,
+      "sd_flag": "ok"
+    },
+    "drd2": {
+      "n_valid": 10000,
+      "mean": 0.008775970645063457,
+      "std": 0.037566930439640996,
+      "min": 2.020640028835144e-06,
+      "max": 0.9280277287428657,
+      "q01": 3.1898042872299595e-05,
+      "q99": 0.13417044883556498,
+      "sd_rel": 0.28006065532718943,
+      "n_unique_10k": 9999,
+      "deterministic": true,
+      "sd_identifiable": true,
+      "sd_flag": "ok"
+    },
+    "jnk3": {
+      "n_valid": 10000,
+      "mean": 0.016128,
+      "std": 0.025292837246936137,
+      "min": 0.0,
+      "max": 0.45,
+      "q01": 0.0,
+      "q99": 0.12,
+      "sd_rel": 0.2107736437244678,
+      "n_unique_10k": 29,
+      "deterministic": true,
+      "sd_identifiable": false,
+      "sd_flag": "low_resolution"
+    },
+    "gsk3b": {
+      "n_valid": 10000,
+      "mean": 0.030146566666666673,
+      "std": 0.04487641649130544,
+      "min": 0.0,
+      "max": 0.76,
+      "q01": 0.0,
+      "q99": 0.22,
+      "sd_rel": 0.20398371132411566,
+      "n_unique_10k": 66,
+      "deterministic": true,
+      "sd_identifiable": false,
+      "sd_flag": "low_resolution"
+    },
+    "logp_sa": {
+      "n_valid": 10000,
+      "mean": 1.6200374375330285e-16,
+      "std": 0.8736348715392929,
+      "min": -4.177259850715804,
+      "max": 1.8212804803686313,
+      "q01": -2.5197617680761804,
+      "q99": 1.3933392101218807,
+      "sd_rel": 0.2232589642860665,
+      "n_unique_10k": 10000,
+      "deterministic": true,
+      "sd_identifiable": true,
+      "sd_flag": "ok"
+    }
+  },
+  "env_id": "E1",
+  "created_at": "2026-12-05T16:15:55+08:00"
+}
