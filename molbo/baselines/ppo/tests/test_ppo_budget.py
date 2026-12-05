@@ -370,11 +370,13 @@ class TestOnlineControls(unittest.TestCase):
         import json as _json
         import tempfile as _tf
 
-        for payload in ({"lambda": 0.3}, {"lam": 0.4}, {"selected": {"value": 0.2}}):
-            with _tf.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
-                _json.dump(payload, fh)
-                path = fh.name
-            self.assertGreater(load_lambda(path), 0)
+        with _tf.TemporaryDirectory() as td:
+            for i, payload in enumerate(
+                ({"lambda": 0.3}, {"lam": 0.4}, {"selected": {"value": 0.2}})
+            ):
+                path = Path(td) / f"lam{i}.json"
+                path.write_text(_json.dumps(payload), encoding="utf-8")
+                self.assertGreater(load_lambda(path), 0)
 
     def test_unknown_method_rejected(self):
         with self.assertRaises(ValueError):
