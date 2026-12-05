@@ -140,17 +140,25 @@ def main(argv=None) -> int:
         print("\n划分未通过验收，停止。先修数据再跑。", file=sys.stderr)
         return 1
 
-    # conflict_rows 整行剔除、不进任何指标（组长签字 §10-1）。
-    # 只有落在 test 的那部分会降低可评价数（bbb 3 / caco2 10 / herg 0）。
-    n_conflict_test = len(conflict_rows & {int(i) for i in split["test"]})
-    n_conflict_calib = len(conflict_rows & {int(i) for i in split["calib"]})
-    train = _subset(molecules, split["train"])
+    # 组长口径（裁定 §4 + 签字 §10-1）：「conflict_rows **整行剔除**，不进任何指标」。
+    # 因此 train / calib / test 三个分区一律排除——这些行是同结构不同标签，
+    # 放进训练集只会引入标签噪声，放进 calib 会污染 β 选择。
+    # 但**可评价数的扣减只体现在 test**（组长给的是 bbb 3 / caco2 10 / herg 0）。
+    conflict_by_part = {
+        part: len(conflict_rows & {int(i) for i in split[part]})
+        for part in ("train", "calib", "test")
+    }
+    n_conflict_test = conflict_by_part["test"]
+    n_conflict_calib = conflict_by_part["calib"]
+    n_conflict_train = conflict_by_part["train"]
+    train = _subset(molecules, split["train"], exclude=conflict_rows)
     calib = _subset(molecules, split["calib"], exclude=conflict_rows)
     test = _subset(molecules, split["test"], exclude=conflict_rows)
     print(
         f"\n[数据] train={len(train)} calib={len(calib)} test={len(test)}（仅可评价）"
         + (
-            f" | conflict 排除：test {n_conflict_test} / calib {n_conflict_calib}"
+            " | conflict 整行剔除（train/calib/test）："
+            f"{n_conflict_train}/{n_conflict_calib}/{n_conflict_test}"
             if conflict_rows else ""
         )
     )
@@ -303,6 +311,7 @@ def main(argv=None) -> int:
                 "n_positives": summary["n_positives"],
                 "n_evaluable": summary["n_evaluable"],
                 "n_conflict_rows": len(conflict_rows),
+                "n_conflict_train": n_conflict_train,
                 "n_conflict_test": n_conflict_test,
                 "n_conflict_calib": n_conflict_calib,
                 "split": split_desc,

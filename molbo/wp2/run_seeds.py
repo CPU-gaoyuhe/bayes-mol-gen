@@ -101,7 +101,7 @@ def summarise(rows) -> str:
         groups.setdefault((r["endpoint"], r["strategy"]), []).append(r)
 
     lines = [
-        "| 端点 | 策略 | K | n_seed | hit_rate 均值 | excess_aucr 均值 | EF 均值 |",
+        "| 端点 | 策略 | K | n_seed | hit_rate 均值 | excess AURC 均值 | EF 均值 |",
         "|---|---|---:|---:|---:|---:|---:|",
     ]
     for (ep, strat), items in sorted(groups.items()):
