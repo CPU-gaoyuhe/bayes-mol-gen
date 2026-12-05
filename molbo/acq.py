@@ -85,8 +85,16 @@ class VPEI:
         if self.lam == 0.0:
             return ei
         sd = float(np.std(sigma))
-        sigma_hat = sigma / sd if sd > 0 else np.zeros_like(sigma)
-        return ei - self.lam * sigma_hat
+        if not np.isfinite(sd) or sd <= 0:
+            return ei
+        # 惩罚项按 EI 自身离散度缩放。λ 的含义是"惩罚强度占本步 EI 波动的比例"，
+        # 不是绝对量：EI 的量级依赖 oracle（JNK3≈1e-3、QED≈1e-1），若直接减去
+        # 单位化的 σ̂（量级 ~1），λ=0.1 时惩罚就比 EI 大两个数量级，argmax 退化为
+        # argmin σ —— 实测 λ=0.1/0.5/1.0 三档逐位同解（见 docs/决策_VP-EI惩罚尺度_v1.md）。
+        scale = float(np.std(ei))
+        if not np.isfinite(scale) or scale <= 0:
+            return ei
+        return ei - self.lam * (sigma / sd) * scale
 
 
 #: 方法名 → 构造器。``random`` 不在表内：它不依赖代理统计量，

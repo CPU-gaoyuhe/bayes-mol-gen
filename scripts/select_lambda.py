@@ -74,8 +74,12 @@ def main() -> int:
     base = rows[0]["mean_b500"]
     for r in rows:
         r["delta_vs_ei_b500"] = r["mean_b500"] - base
-    # 选：B=500 均值最大；并列取更小 lam
-    best = max(rows, key=lambda r: (round(r["mean_b500"], 9), -r["lam"]))
+    # 选：**只在 λ>0 内选**（Amendment A2 预声明）。
+    # 理由：VPEI(λ=0) 逐位返回 EI，它是基线而不是 VP-EI 的变体；把 λ=0 也放进
+    # argmax，会让"最优 λ=0"这一退化结果把整个方法项消掉。λ=0 作为 EI 参考照报。
+    sel_pool = [r for r in rows if r["lam"] > 0.0]
+    best = max(sel_pool, key=lambda r: (round(r["mean_b500"], 9), -r["lam"]))
+    ei_row = rows[0]
 
     print(f"λ 选择（oracle={ORACLE}, seeds={SEEDS}, 选于 B={SEL_BUDGET}）")
     print(f"{'lam':>6} {'mean_b500':>11} {'sd':>8} {'ΔvsEI':>9} {'mean_b100':>10} {'sd':>8}")
@@ -83,15 +87,20 @@ def main() -> int:
         print(f"{r['lam']:>6.2f} {r['mean_b500']:>11.6f} {r['sd_b500']:>8.6f} "
               f"{r['delta_vs_ei_b500']:>+9.6f} {r['mean_b100']:>10.6f} {r['sd_b100']:>8.6f}")
     print(f"\n选中 lam={best['lam']}  (B=500 均值 {best['mean_b500']:.6f})")
-    if best["lam"] == 0.0:
-        print("!! 选中 0 —— 说明惩罚项在 JNK3 上没有帮助，主表 vp_ei 与 ei 会完全相同，"
-              "正文必须如实写“VP-EI 在该 oracle 上退化为 EI”，不得当作两个方法报。")
+    print(f"EI 参考（λ=0）：B=500 均值 {ei_row['mean_b500']:.6f}；"
+          f"选中 λ 相对 EI Δ={best['delta_vs_ei_b500']:+.6f}")
+    if best["delta_vs_ei_b500"] < 0:
+        print("!! 最优 λ>0 仍劣于 EI —— 正文必须如实写“尺度修正后的方差惩罚在 JNK3 上无增益”，"
+              "主表 vp_ei 列照报，不得删除、不得改选更差的 λ。")
 
     out = {
         "schema": "vp_ei_lambda/v1",
         "lam": best["lam"],
+        "selection_domain": "lam>0（λ=0 即 EI 基线，不参与 argmax，见 Amendment A2）",
         "selected_on": {"oracle": ORACLE, "seeds": SEEDS, "budget": SEL_BUDGET},
         "alternate_budget_reported_only": ALT_BUDGET,
+        "ei_reference": {"lam": 0.0, "tag": ei_row["tag"],
+                         "mean_b500": ei_row["mean_b500"], "sd_b500": ei_row["sd_b500"]},
         "candidates": rows,
         "note": "λ=0 时 VPEI 与 EI 逐位相同；本文件是 VP-EI 唯一的 λ 来源",
     }
