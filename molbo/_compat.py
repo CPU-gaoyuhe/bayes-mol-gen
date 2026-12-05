@@ -62,6 +62,13 @@ def _fix_state(state):
         filled[n] = nodes[n]
     out = dict(state)
     out["nodes"] = filled
+    # sklearn 1.4 起 tree_.value 由"类别计数"改为"比例"，predict_proba 直接读不再归一化。
+    # 旧 pickle 存的是计数，故在此按最后一维归一化（和 sum>1 才动，新格式 pkl 不受影响）。
+    vals = out.get("values")
+    if isinstance(vals, np.ndarray) and vals.ndim >= 2:
+        s = vals.sum(axis=-1, keepdims=True)
+        if float(np.max(s)) > 1.0 + 1e-9:
+            out["values"] = vals / np.where(s > 0, s, 1.0)
     return out
 
 
