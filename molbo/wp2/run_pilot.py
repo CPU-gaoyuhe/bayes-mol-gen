@@ -33,7 +33,13 @@ from .data import ENDPOINTS, fingerprint, load_endpoint, tanimoto_to_train
 from .betas import select_beta
 from .metrics import hit_vector, summarize
 from .selectors import calibrated_ucb, mu_top, random_order, random_select, ucb
-from .splits import DEFAULT_K_GRID, load_split, make_pilot_split, validate_split
+from .splits import (
+    DEFAULT_K_GRID,
+    load_conflict_rows,
+    load_split,
+    make_pilot_split,
+    validate_split,
+)
 from .uq import ConformalCalibrator, EnsembleUQ, IsotonicCalibrator, available
 
 
@@ -66,8 +72,9 @@ def _env_fingerprint() -> Dict[str, str]:
     return info
 
 
-def _subset(molecules, indices: Sequence[int]):
-    rows = sorted({int(i) for i in indices})
+def _subset(molecules, indices: Sequence[int], exclude=frozenset()):
+    """取出可评价分子。``exclude`` 是 conflict_rows（组长要求不计入任何指标）。"""
+    rows = sorted({int(i) for i in indices} - set(exclude))
     mols = [molecules[i] for i in rows if 0 <= i < len(molecules) and molecules[i].evaluable]
     return mols
 
@@ -91,7 +98,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--members", type=int, default=5)
     p.add_argument("--hit-threshold", type=float, default=None, help="回归端点的命中阈值")
     p.add_argument("--hit-direction", default="ge", choices=("ge", "le"))
-    p.add_argument("--out", default="runs/A_wp2_pilot")
+    p.add_argument("--out", default="runs_online/A_wp2_pilot")
     p.add_argument("--env-id", default="E2", choices=("E1", "E2", "E3"))
     return p
 
@@ -105,26 +112,48 @@ def main(argv=None) -> int:
     meta = ENDPOINTS[args.endpoint]
     task = meta["task"]
 
+    conflict_rows = set()
+    index_base = None
     if args.pilot_split:
         split = make_pilot_split(molecules, seed=args.pilot_seed)
         split_desc = f"pilot(scaffold, seed={args.pilot_seed})"
     elif args.split:
         split = load_split(args.split)
+        conflict_rows = set(load_conflict_rows(args.split))
+        # indices_base 由组长冻结为 0；直接读文件，不靠自动检测
+        try:
+            index_base = json.loads(
+                Path(args.split).read_text(encoding="utf-8-sig")
+            ).get("indices_base")
+        except Exception:
+            index_base = None
         split_desc = args.split
     else:
         print("必须给 --split 或 --pilot-split", file=sys.stderr)
         return 2
 
-    report = validate_split(split, molecules, endpoint=args.endpoint, k_grid=args.k)
+    report = validate_split(
+        split, molecules, endpoint=args.endpoint, index_base=index_base, k_grid=args.k
+    )
     print(report.render())
     if not report.ok:
         print("\n划分未通过验收，停止。先修数据再跑。", file=sys.stderr)
         return 1
 
+    # conflict_rows 整行剔除、不进任何指标（组长签字 §10-1）。
+    # 只有落在 test 的那部分会降低可评价数（bbb 3 / caco2 10 / herg 0）。
+    n_conflict_test = len(conflict_rows & {int(i) for i in split["test"]})
+    n_conflict_calib = len(conflict_rows & {int(i) for i in split["calib"]})
     train = _subset(molecules, split["train"])
-    calib = _subset(molecules, split["calib"])
-    test = _subset(molecules, split["test"])
-    print(f"\n[数据] train={len(train)} calib={len(calib)} test={len(test)}（仅可评价）")
+    calib = _subset(molecules, split["calib"], exclude=conflict_rows)
+    test = _subset(molecules, split["test"], exclude=conflict_rows)
+    print(
+        f"\n[数据] train={len(train)} calib={len(calib)} test={len(test)}（仅可评价）"
+        + (
+            f" | conflict 排除：test {n_conflict_test} / calib {n_conflict_calib}"
+            if conflict_rows else ""
+        )
+    )
 
     Xtr = fingerprint([m.smiles for m in train])
     Xca = fingerprint([m.smiles for m in calib])
@@ -273,6 +302,9 @@ def main(argv=None) -> int:
                 "ef_ceiling": summary["ef_ceiling"],
                 "n_positives": summary["n_positives"],
                 "n_evaluable": summary["n_evaluable"],
+                "n_conflict_rows": len(conflict_rows),
+                "n_conflict_test": n_conflict_test,
+                "n_conflict_calib": n_conflict_calib,
                 "split": split_desc,
                 "beta": beta,
                 "beta_selection": beta_info,
