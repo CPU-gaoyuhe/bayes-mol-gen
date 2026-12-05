@@ -12,6 +12,13 @@
 
 λ 一律从 ``configs/vp_ei_lambda.json`` 读（组长产出），**不许自己填**。
 文件缺失时给出明确的生成提示，不静默用 0。
+
+**λ 的语义（组长 2026-12-05 `576ce64` 修正后）**：
+``α = EI − λ · (σ/std σ) · std(EI)``，即「惩罚强度占本步 EI 波动的比例」，
+不是绝对量。修正前写成 ``EI − λ·σ̂``，σ̂ 量级 ~1 而 EI 量级随 oracle 变化
+（JNK3≈1e-3、QED≈1e-1），λ=0.1 时惩罚比 EI 大两个数量级，argmax 退化为
+argmin σ，三档 λ 逐位同解。本模块因为直接调 ``molbo.acq``，自动继承修正。
+λ 必须 > 0：λ=0 时 ``VPEI(0)`` 与 EI 逐位相同，那是 EI 基线不是 VP-EI 变体。
 """
 
 from __future__ import annotations
@@ -94,6 +101,14 @@ class ACQSelector:
             raise ValueError(f"未知采集函数 {method!r}，可选 {ACQ_METHODS}")
         if key == "vp_ei":
             lam = load_lambda(lambda_path) if lam is None else float(lam)
+            # 组长 576ce64：λ 选择域限定 λ>0。VPEI(0) 与 EI 逐位相同（早退），
+            # 那不是 VP-EI 变体而是 EI 基线；λ<0 会把惩罚项变成奖励项，方法定义就变了。
+            if not (lam > 0):
+                raise ValueError(
+                    f"VP-EI 的 λ 必须 > 0，收到 {lam}。\n"
+                    "λ=0 时 VPEI(0) 与 EI 逐位相同（组长 576ce64），那是 EI 基线不是 VP-EI；"
+                    "λ<0 会把惩罚项变成奖励项。要报 EI 基线请用 method='ei'。"
+                )
         self.method = key
         self.lam = lam
         self.beta = float(beta)

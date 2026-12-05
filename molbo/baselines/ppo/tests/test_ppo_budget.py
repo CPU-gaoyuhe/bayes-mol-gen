@@ -513,6 +513,48 @@ class TestPPOWithRunner(unittest.TestCase):
 
 
 
+class TestVPEILambdaGuard(unittest.TestCase):
+    """组长 576ce64：VP-EI 的 λ 选择域限定 λ>0。"""
+
+    def test_zero_lambda_rejected(self):
+        # λ=0 时 VPEI(0) 与 EI 逐位相同 —— 那是 EI 基线，不能标成 VP-EI
+        with self.assertRaises(ValueError):
+            ACQSelector("vp_ei", lam=0.0)
+
+    def test_negative_lambda_rejected(self):
+        # λ<0 会把惩罚项变成奖励项，方法定义就变了
+        with self.assertRaises(ValueError):
+            ACQSelector("vp_ei", lam=-0.5)
+
+    def test_positive_lambda_ok(self):
+        self.assertAlmostEqual(ACQSelector("vp_ei", lam=0.5).lam, 0.5)
+
+    def test_vpei_zero_equals_ei(self):
+        """VPEI(0) 与 EI 必须逐位相同（molbo.acq 的早退保证）。"""
+        from molbo.acq import EI, VPEI
+
+        rng = np.random.default_rng(0)
+        mu = rng.normal(0, 1, 64)
+        sd = np.abs(rng.normal(0.3, 0.1, 64))
+        np.testing.assert_array_equal(VPEI(0.0).score(mu, sd, 0.5), EI().score(mu, sd, 0.5))
+
+    def test_vpei_penalty_scales_with_ei(self):
+        """修正后缩放比应精确等于 λ；修正前会退化成 argmin σ。"""
+        from molbo.acq import EI, VPEI
+
+        rng = np.random.default_rng(1)
+        mu = -3.0 + rng.normal(0, 0.05, 300)  # 造 EI 量级极小的场景
+        sd = np.abs(rng.normal(0.3, 0.1, 300))
+        ei = EI().score(mu, sd, 0.0)
+        sd_std, ei_std = sd.std(), ei.std()
+        for lam in (0.1, 0.5, 1.0):
+            got = VPEI(lam).score(mu, sd, 0.0)
+            ratio = ((ei - got) / (sd / sd_std * ei_std)).mean()
+            self.assertAlmostEqual(ratio, lam, places=9)
+            # 不应该塌到 argmin σ
+            self.assertNotEqual(int(np.argmax(got)), int(np.argmin(sd)))
+
+
 class TestVAEBackbone(unittest.TestCase):
     def _bb(self, latent_dim=6):
         return VAEBackbone(StubVAE(VALID, latent_dim=latent_dim), latent_dim=latent_dim)
