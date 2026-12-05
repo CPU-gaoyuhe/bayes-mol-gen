@@ -1,0 +1,224 @@
+"""WP2 单元测试（unittest，无需 pytest）。
+
+运行::
+
+    python -m unittest discover -s molbo/wp2/tests -v
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from molbo.wp2.data import Molecule  # noqa: E402
+from molbo.wp2.metrics import (  # noqa: E402
+    aurc,
+    evaluate_at_k,
+    hit_vector,
+    rank_indices,
+    summarize,
+)
+from molbo.wp2.selectors import (  # noqa: E402
+    calibrated_ucb,
+    mu_top,
+    random_order,
+    random_select,
+    ucb,
+)
+from molbo.wp2.splits import make_pilot_split, validate_split  # noqa: E402
+from molbo.wp2.uq import ConformalCalibrator  # noqa: E402
+
+
+def mol(row0, y=1.0, key="K", scaffold="S"):
+    return Molecule(
+        row0=row0,
+        drug_id=f"d{row0}",
+        smiles="C",
+        y=y,
+        inchikey=key if key else "",
+        scaffold=scaffold,
+    )
+
+
+class TestMetrics(unittest.TestCase):
+    def test_hit_vector_classification(self):
+        y = np.array([0.0, 1.0, 1.0, 0.0])
+        np.testing.assert_array_equal(hit_vector(y, "classification"), [0, 1, 1, 0])
+
+    def test_regression_requires_threshold(self):
+        with self.assertRaises(ValueError):
+            hit_vector(np.array([1.0]), "regression")
+
+    def test_regression_direction(self):
+        y = np.array([1.0, 5.0, 9.0])
+        np.testing.assert_array_equal(
+            hit_vector(y, "regression", threshold=5.0, direction="ge"), [0, 1, 1]
+        )
+        np.testing.assert_array_equal(
+            hit_vector(y, "regression", threshold=5.0, direction="le"), [1, 1, 0]
+        )
+
+    def test_rank_ties_are_stable(self):
+        order = rank_indices(np.array([0.5, 0.9, 0.5, 0.1]))
+        np.testing.assert_array_equal(order, [1, 0, 2, 3])
+
+    def test_evaluate_at_k_hand_computed(self):
+        hits = np.array([0, 1, 0, 0])  # 1/4 基线
+        order = np.array([1, 0, 2, 3])
+        out = evaluate_at_k(hits, order, k=2)
+        self.assertEqual(out["n_hits"], 1)
+        self.assertAlmostEqual(out["hit_rate"], 0.5)
+        self.assertAlmostEqual(out["enrichment_factor"], 2.0)  # 0.5 / 0.25
+        self.assertAlmostEqual(out["cost_per_hit"], 2.0)
+
+    def test_zero_hit_cost_is_inf(self):
+        hits = np.array([0, 0, 0, 1])
+        out = evaluate_at_k(hits, np.array([0, 1, 2, 3]), k=3)
+        self.assertEqual(out["n_hits"], 0)
+        self.assertTrue(math.isinf(out["cost_per_hit"]))
+        self.assertEqual(out["zero_hit"], 1)
+
+    def test_aurc_bounds_and_random_equivalence(self):
+        hits = np.zeros(10, dtype=np.int8)
+        hits[0] = 1
+        best = aurc(hits, np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]))
+        worst = aurc(hits, np.array([9, 8, 7, 6, 5, 4, 3, 2, 1, 0]))
+        self.assertLess(best, worst)
+        self.assertGreaterEqual(best, 0.0)
+        self.assertLessEqual(worst, 1.0)
+
+    def test_summarize_skips_infeasible_k(self):
+        hits = np.array([1, 0, 0])
+        out = summarize(hits, np.arange(3), [2, 100])
+        self.assertIn(2, out["at_k"])
+        self.assertIn(100, out["at_k"])
+        self.assertIn("skipped", out["at_k"][100])
+        self.assertAlmostEqual(out["ef_ceiling"], 3.0)
+
+
+class TestSelectors(unittest.TestCase):
+    def setUp(self):
+        self.mu = np.array([0.1, 0.9, 0.5])
+        self.sigma = np.array([0.0, 0.0, 2.0])
+
+    def test_mu_top_ignores_sigma(self):
+        np.testing.assert_array_equal(mu_top(self.mu, self.sigma, 2), [1, 2])
+
+    def test_ucb_uses_sigma(self):
+        # 0.5 + 1.0*2.0 = 2.5 最高
+        np.testing.assert_array_equal(ucb(self.mu, self.sigma, 2, beta=1.0), [2, 1])
+
+    def test_beta_zero_equals_mu_top(self):
+        np.testing.assert_array_equal(ucb(self.mu, self.sigma, 3, beta=0.0), [1, 2, 0])
+
+    def test_calibrated_ucb_reorders(self):
+        sigma_cal = np.array([0.0, 0.0, 0.1])  # 校准后不确定性变小
+        np.testing.assert_array_equal(
+            calibrated_ucb(self.mu, sigma_cal, 2, beta=1.0), [1, 2]
+        )
+
+    def test_random_is_reproducible_and_disjoint(self):
+        a = random_select(self.mu, self.sigma, 2, seed=7)
+        b = random_select(self.mu, self.sigma, 2, seed=7)
+        np.testing.assert_array_equal(a, b)
+        self.assertEqual(len(set(a.tolist())), 2)
+
+    def test_k_out_of_range(self):
+        with self.assertRaises(ValueError):
+            mu_top(self.mu, self.sigma, 5)
+
+    def test_random_order_is_full_permutation(self):
+        order = random_order(10, seed=3)
+        self.assertEqual(sorted(order.tolist()), list(range(10)))
+
+    def test_random_order_prefix_is_not_the_smallest_indices(self):
+        """回归测试：random 基线必须用排列前缀，不能用已排序子集。"""
+        prefix = random_order(131, seed=0)[:10]
+        self.assertNotEqual(sorted(prefix.tolist())[:3], [0, 1, 2])
+        self.assertGreater(max(prefix), 20)
+
+
+class TestSplitValidation(unittest.TestCase):
+    def setUp(self):
+        self.mols = [mol(i, y=1.0, key=f"K{i}", scaffold=f"S{i}") for i in range(10)]
+
+    def test_valid_split_passes(self):
+        split = {"train": [0, 1, 2, 3, 4], "calib": [5, 6], "test": [7, 8, 9]}
+        rep = validate_split(split, self.mols, k_grid=[2, 100])
+        self.assertTrue(rep.ok, rep.problems)
+        self.assertEqual(rep.counts["test"], 3)
+        self.assertFalse(rep.k_feasibility[100])
+        self.assertTrue(rep.k_feasibility[2])
+
+    def test_overlap_detected(self):
+        split = {"train": [0, 1, 2], "calib": [2, 3], "test": [4, 5]}
+        rep = validate_split(split, self.mols)
+        self.assertFalse(rep.ok)
+        self.assertTrue(any("重叠" in p for p in rep.problems))
+
+    def test_out_of_bounds_detected(self):
+        split = {"train": [0, 1, 2], "calib": [3], "test": [4, 99]}
+        rep = validate_split(split, self.mols, index_base=0)
+        self.assertFalse(rep.ok)
+        self.assertTrue(any("越界" in p for p in rep.problems))
+
+    def test_duplicate_inside_partition(self):
+        split = {"train": [0, 0, 1], "calib": [2], "test": [3]}
+        rep = validate_split(split, self.mols)
+        self.assertFalse(rep.ok)
+        self.assertTrue(any("重复索引" in p for p in rep.problems))
+
+    def test_one_based_detected(self):
+        # 1 起始且最大索引 == n_rows
+        split = {"train": [1, 2, 3, 4, 5], "calib": [6, 7], "test": [8, 9, 10]}
+        rep = validate_split(split, self.mols)
+        self.assertEqual(rep.index_base, 1)
+        self.assertTrue(rep.ok, rep.problems)
+        self.assertEqual(rep.counts["test"], 3)
+
+    def test_cross_partition_inchikey(self):
+        mols = [mol(i, key="SAME" if i in (0, 5) else f"K{i}") for i in range(6)]
+        split = {"train": [0, 1], "calib": [2], "test": [5, 3]}
+        rep = validate_split(split, mols)
+        self.assertEqual(rep.cross_partition_keys, 1)
+        self.assertTrue(any("重复结构" in w for w in rep.warnings))
+
+    def test_pilot_split_covers_all_rows_once(self):
+        split = make_pilot_split(self.mols, seed=0)
+        merged = sorted(split["train"] + split["calib"] + split["test"])
+        self.assertEqual(merged, list(range(10)))
+
+
+class TestConformal(unittest.TestCase):
+    def test_factor_is_positive_and_monotone(self):
+        rng = np.random.default_rng(0)
+        mu = rng.normal(size=200)
+        sigma = np.full(200, 0.5)
+        y = mu + rng.normal(scale=0.5, size=200)
+        cal = ConformalCalibrator(alpha=0.1).fit(mu, sigma, y)
+        self.assertGreater(cal.factor, 0)
+        out = cal.apply(sigma)
+        self.assertTrue(np.allclose(out, sigma * cal.factor))
+
+    def test_tighter_alpha_gives_larger_factor(self):
+        rng = np.random.default_rng(1)
+        mu = rng.normal(size=300)
+        sigma = np.full(300, 1.0)
+        y = mu + rng.normal(scale=1.0, size=300)
+        loose = ConformalCalibrator(alpha=0.2).fit(mu, sigma, y).factor
+        tight = ConformalCalibrator(alpha=0.05).fit(mu, sigma, y).factor
+        self.assertGreater(tight, loose)
+
+    def test_requires_fit(self):
+        with self.assertRaises(RuntimeError):
+            ConformalCalibrator().apply(np.zeros(3))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -1,0 +1,52 @@
+# 任务 A · WP2 校准-收益 配置（席位 4 独占文件）
+# 命名按 CONTRIBUTING「configs/ 每人只管自己的文件，命名带席位前缀」。
+# 需要 pyyaml 才能加载；本机（2026-12-05）未装，先导用 CLI 参数跑，
+# E2 环境按组长 requirements.lock 建好后再切到本文件。
+
+seat: A
+env_id: E2
+
+endpoints:
+  caco2_wang:
+    task: regression
+    # ⚠ 待组长冻结：单位、是否已取 log、命中阈值与方向
+    hit_threshold: null
+    hit_direction: ge
+  bbb_martins:
+    task: classification
+    positive: 1
+  herg:
+    task: classification
+    positive: 1
+
+split:
+  # 正式划分只能由组长给，路径见组长答复 §2.2
+  caco2_wang: data/splits/caco2_scaffold.json
+  bbb_martins: data/splits/bbb_scaffold.json
+  herg: data/splits/herg_scaffold.json
+  index_base: null      # null = 自动检测（0 起 / 1 起）
+  forbid_cross_partition_inchikey: true
+
+uq:
+  ensemble_members: 5
+  conformal_alpha: 0.1
+  # MC-dropout 与证据回归需要 torch；不可用时把原因写进 run note
+  methods: [ensemble, conformal, distance, mc_dropout, evidential]
+
+selection:
+  strategies: [random, mu_top, ucb, calibrated_ucb]
+  beta: 1.0
+  k_grid: [10, 25, 50, 100]
+  # K 网格以组长答复 §2.2 为准；定稿 §5.2 的 {100,500,1000} 在总量上不成立
+
+seeds:
+  pilot: [0, 1, 2, 3, 4]
+  formal: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009]
+
+budget:
+  # WP2 的 budget 语义 = 标注预算 K；run 粒度 = (strategy, endpoint, seed, K)
+  unit: labelled_molecules
+
+output:
+  runs: runs/
+  incoming: runs_incoming/A/
