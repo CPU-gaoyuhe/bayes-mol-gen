@@ -30,7 +30,7 @@ runs/  pools/  ckpt/   运行产物与数据 —— **不进 git**
 
 ## 数据策略（重要）
 
-**git 只放代码与文档。** 候选池、checkpoint、runs 走共享网盘，靠 `MANIFEST.sha256` + manifest 里的 `env_id` 保证可比性。理由见 `docs/分工与交付接口_v3.md` §3：
+**git 只放代码与文档。** 候选池、checkpoint、runs 走共享网盘，靠 `MANIFEST.sha256` + manifest 里的 `env_id` 保证可比性。理由见 `docs/分工与交付接口_v2.md` §3：
 
 - 候选池**只由组长构建**，A/B 只下载校验，不许重建（重建必哈希不同 → 配对作废）；
 - 三台机器各自出结果，附录必须注明环境号 E1/E2/E3，不得混成一次运行。
@@ -45,7 +45,7 @@ python -m molbo.contracts               # 契约自检，应打印 OK
 
 ## 当前状态
 
-- [x] 方案 v0.3、分工与交付接口 v3（见 `docs/`）
+- [x] 方案定稿 v1.0、分工与交付接口 v2、五席交接提示词（见 `docs/`）
 - [ ] `molbo/contracts.py` 冻结（12/06）
 - [ ] `requirements.lock` + `env.txt`（12/06）
 - [ ] 候选池 `pools_v1.tar.zst` + `MANIFEST.sha256`（12/07）
