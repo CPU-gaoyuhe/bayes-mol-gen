@@ -32,7 +32,12 @@ from molbo.wp2.selectors import (  # noqa: E402
     random_select,
     ucb,
 )
-from molbo.wp2.splits import make_pilot_split, validate_split  # noqa: E402
+from molbo.wp2.splits import (  # noqa: E402
+    load_conflict_rows,
+    load_split,
+    make_pilot_split,
+    validate_split,
+)
 from molbo.wp2.uq import ConformalCalibrator  # noqa: E402
 
 
@@ -251,6 +256,77 @@ class TestConformal(unittest.TestCase):
     def test_requires_fit(self):
         with self.assertRaises(RuntimeError):
             ConformalCalibrator().apply(np.zeros(3))
+
+
+
+class TestOfficialSplitSchema(unittest.TestCase):
+    """组长 schema scaffold_split/v1：分区嵌在 partitions 下，另有 conflict_rows。"""
+
+    def _write(self, payload):
+        import json as _json
+        import tempfile
+        from pathlib import Path as _P
+
+        tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
+        _json.dump(payload, tmp, ensure_ascii=False)
+        tmp.close()
+        return _P(tmp.name)
+
+    def test_nested_partitions_are_read(self):
+        path = self._write({
+            "schema": "scaffold_split/v1",
+            "indices_base": 0,
+            "partitions": {"train": [0, 1], "calib": [2], "test": [3]},
+            "conflict_rows": [5],
+        })
+        split = load_split(path)
+        self.assertEqual(split["train"], [0, 1])
+        self.assertEqual(split["test"], [3])
+
+    def test_flat_partitions_still_work(self):
+        path = self._write({"train": [0], "calib": [1], "test": [2]})
+        self.assertEqual(load_split(path)["test"], [2])
+
+    def test_conflict_rows_are_read_as_zero_based(self):
+        path = self._write({
+            "schema": "scaffold_split/v1",
+            "indices_base": 0,
+            "partitions": {"train": [0], "calib": [1], "test": [2]},
+            "conflict_rows": [167, 183],
+        })
+        self.assertEqual(sorted(load_conflict_rows(path)), [167, 183])
+
+    def test_conflict_rows_one_based_is_converted(self):
+        path = self._write({
+            "indices_base": 1,
+            "partitions": {"train": [1], "calib": [2], "test": [3]},
+            "conflict_rows": [10, 20],
+        })
+        self.assertEqual(sorted(load_conflict_rows(path)), [9, 19])
+
+    def test_conflict_rows_absent_is_empty(self):
+        path = self._write({"partitions": {"train": [0], "calib": [1], "test": [2]}})
+        self.assertEqual(load_conflict_rows(path), [])
+
+    def test_missing_partition_raises(self):
+        path = self._write({"partitions": {"train": [0], "calib": [1]}})
+        with self.assertRaises(KeyError):
+            load_split(path)
+
+
+class TestConflictExclusion(unittest.TestCase):
+    def test_subset_excludes_conflict_rows(self):
+        from molbo.wp2.run_pilot import _subset
+
+        mols = [mol(i, y=1.0, key=f"K{i}") for i in range(5)]
+        got = _subset(mols, [0, 1, 2, 3], exclude={1, 3})
+        self.assertEqual([m.row0 for m in got], [0, 2])
+
+    def test_subset_drops_unevaluable(self):
+        from molbo.wp2.run_pilot import _subset
+
+        mols = [mol(0, key="K0"), mol(1, y=float("nan"), key="K1"), mol(2, key="")]
+        self.assertEqual([m.row0 for m in _subset(mols, [0, 1, 2])], [0])
 
 
 if __name__ == "__main__":
