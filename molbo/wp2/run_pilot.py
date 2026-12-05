@@ -300,6 +300,9 @@ def main(argv=None) -> int:
                 "endpoint": args.endpoint,
                 "oracle": f"wp2:{args.endpoint}",
                 "task": task,
+                # 回归端点的命中阈值必须进产物：hit_rate 脱离阈值无法解读
+                "hit_threshold": args.hit_threshold,
+                "hit_direction": args.hit_direction,
                 "seed": args.seed,
                 "k": int(k),
                 "cell": cell,

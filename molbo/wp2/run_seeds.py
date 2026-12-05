@@ -43,6 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--k", type=int, nargs="+", default=[10, 25, 50, 100])
     p.add_argument("--alpha", type=float, default=0.1)
     p.add_argument("--members", type=int, default=5)
+    # 回归端点（Caco2）必须显式给阈值——data.py 不提供默认值，这是刻意的显式失败
+    p.add_argument("--hit-threshold", type=float, default=None)
+    p.add_argument("--hit-direction", default="ge", choices=("ge", "le"))
     p.add_argument("--out", default="runs_online/A_wp2_pilot")
     p.add_argument("--label", default="pilot", help="写入汇总的行标签")
     p.add_argument("--quiet", action="store_true", help="不打印单 seed 日志")
@@ -57,6 +60,11 @@ def run_one(args, endpoint: str, seed: int, out_root: Path) -> bool:
         "--k", *[str(k) for k in args.k],
         "--alpha", str(args.alpha),
         "--members", str(args.members),
+    ]
+    if args.hit_threshold is not None:
+        argv += ["--hit-threshold", str(args.hit_threshold),
+                 "--hit-direction", args.hit_direction]
+    argv += [
         "--out", str(out_root / endpoint / f"s{seed}"),
     ]
     split = Path(args.split_dir) / f"{endpoint}.json"

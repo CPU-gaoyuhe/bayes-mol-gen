@@ -35,7 +35,7 @@ CSV_FIELDS = [
     "enrichment_factor", "cost_per_hit", "zero_hit",
     "aurc", "aurc_random", "excess_aurc", "base_rate", "ef_ceiling", "n_positives",
     "n_conflict_rows", "n_conflict_train", "n_conflict_calib", "n_conflict_test",
-    "beta", "alpha", "split",
+    "beta", "alpha", "split", "hit_threshold", "hit_direction",
     "ckpt_sha256", "env_id", "rdkit", "torch", "cuda", "git_commit", "created_at",
 ]
 
