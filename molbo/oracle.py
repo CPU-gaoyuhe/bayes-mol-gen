@@ -153,6 +153,12 @@ class _TDCOracle:
         if self._model is None:
             from tdc import Oracle  # 延迟 import：torch 很重
 
+            # TDC 的 JNK3/GSK3B 权重由 sklearn<1.4 生成，1.4+ 反序列化会因
+            # node 数组缺 missing_go_to_left 字段而失败；补一列（0 填充，
+            # 该列只在特征含 NaN 时被读取）不改变任何分数。
+            from molbo import _compat
+
+            _compat.patch()
             self._model = Oracle(name=_TDC_NAME[self.key])
         return self._model
 

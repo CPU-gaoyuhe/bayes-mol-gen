@@ -1,0 +1,21 @@
+{
+  "schema": "tree_shim_attestation/v1",
+  "compat": {
+    "shim": "tdc_load_pickled_model/tree_missing_go_to_left",
+    "patched": true,
+    "fill": 0,
+    "trees_rebuilt": 100,
+    "sklearn": "1.9.1"
+  },
+  "checks": {
+    "drd2_bit_identical_to_pool": true,
+    "missing_go_to_left_unread": true,
+    "probe_n": 64,
+    "pool": "runs/_pools/drd2_s0.parquet"
+  },
+  "verdict": "PASS",
+  "log": [
+    "A drd2_reproduce_parquet  n=64  bit_identical=True",
+    "B jnk3    fill0_vs_fill1_identical=True  n=64  finite=64  mean=+0.0831 sd=0.3725"
+  ]
+}
