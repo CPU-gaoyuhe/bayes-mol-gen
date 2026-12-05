@@ -37,7 +37,13 @@ PRIOR = "standard_normal"
 class VAEBackbone:
     """``molbo.gen.vae.VAE`` → ``contracts.Backbone`` 的适配器。"""
 
-    def __init__(self, vae: Any, *, latent_dim: int | None = None) -> None:
+    def __init__(
+        self,
+        vae: Any,
+        *,
+        latent_dim: int | None = None,
+        require_ckpt_sha: bool = True,
+    ) -> None:
         self.vae = vae
         vae_dim = getattr(vae, "latent_dim", None)
         if vae_dim is None:
@@ -52,6 +58,15 @@ class VAEBackbone:
             raise ValueError(
                 f"latent_dim 不一致：调用方给 {latent_dim}，VAE 报 {self.latent_dim}。"
                 "潜维对不上会让策略与骨干的接口静默错位。"
+            )
+        # 组长审查 §1 [P0]：ckpt_sha256 是配对检验的前提之一。
+        # 空串会让人为「同编码器」的断言退化成恒真，必须挡在构造期。
+        if require_ckpt_sha and not str(getattr(vae, "ckpt_sha256", "") or ""):
+            raise RuntimeError(
+                "VAE 没有 ckpt_sha256。正式 run 必须能登记骨干指纹，"
+                "否则跨表配对前提无法验证。\n"
+                "若只是联调，请显式传 require_ckpt_sha=False，"
+                "并在 run 的 note 里标 pilot。"
             )
 
     # ------------------------------------------------------------------ #
@@ -90,8 +105,17 @@ class VAEBackbone:
         return [s if isinstance(s, str) else "" for s in out]
 
     def sample(self, n: int, rng: Any = None) -> List[str]:
-        """从先验 ``N(0, I)`` 抽样再解码，等价于 ``VAE`` 的原生采样。"""
-        rng = rng if rng is not None else np.random.default_rng(0)
+        """从先验 ``N(0, I)`` 抽样再解码，等价于 ``VAE`` 的原生采样。
+
+        **必须显式传 ``rng``**（组长审查 §3）：默认固定种子会让每次抽样返回
+        同一批分子、探索静默失效；默认无种子又会破坏可复现性。两者都不接受。
+        """
+        if rng is None:
+            raise ValueError(
+                "sample 必须显式传 rng：默认值会让每次抽样返回同一批分子，"
+                "探索静默失效；而无种子默认值又会破坏可复现性。"
+                "联调时可传 np.random.default_rng(<seed>)。"
+            )
         n = int(n)
         z = rng.standard_normal((n, self.latent_dim)).astype(np.float32)
         return self.decode(z)
@@ -105,7 +129,12 @@ class VAEBackbone:
         }
 
 
-def load_backbone(ckpt_path: str, *, latent_dim: int | None = None) -> VAEBackbone:
+def load_backbone(
+    ckpt_path: str,
+    *,
+    latent_dim: int | None = None,
+    require_ckpt_sha: bool = True,
+) -> VAEBackbone:
     """加载组长的 VAE 并包成 ``Backbone``。
 
     ``molbo.gen.vae`` 尚未交付时给出明确提示，不静默退化到随机骨干。
@@ -119,15 +148,23 @@ def load_backbone(ckpt_path: str, *, latent_dim: int | None = None) -> VAEBackbo
             "在此之前可用 StubVAE 测通链路，但产出必须标 pilot。"
         ) from exc
     vae = load_vae(str(ckpt_path))
-    return VAEBackbone(vae, latent_dim=latent_dim)
+    return VAEBackbone(vae, latent_dim=latent_dim, require_ckpt_sha=require_ckpt_sha)
 
 
 class StubVAE:
     """**测试替身**，不是生成模型。
 
-    实现与 :class:`VAEBackbone` 期望完全相同的接口，把潜向量的前两维确定性地映射到
-    一张固定 SMILES 表，用于在没有正式 VAE 时跑通「策略 → 解码 → 记账 → 恢复」全链路。
-    产出的分子与潜向量没有化学意义上的关系，**不能用于任何结论**。
+    实现与 :class:`VAEBackbone` 期望完全相同的接口，把潜向量**全维**确定性地哈希到
+    一张固定 SMILES 表，用于在没有正式 VAE 时跑通
+    「策略 → 解码 → 记账 → 恢复」全链路。
+
+    .. warning::
+       产出的分子与潜向量**没有化学意义上的关系**。本替身只能验证链路连通性，
+       **不得**用于任何关于「策略学习能力」的判断 —— 目标是随机映射时，
+       「PPO 学不到东西」这种观察无意义。
+
+    默认 ``ckpt_sha256="stub:unsafe"``：带 ``unsafe`` 是为了在 grep 报告里一眼可见，
+    避免半年后被误当成合法指纹（组长审查 §1）。
     """
 
     def __init__(
@@ -135,7 +172,7 @@ class StubVAE:
         smiles: Sequence[str],
         *,
         latent_dim: int = 56,
-        ckpt_sha256: str = "stub",
+        ckpt_sha256: str = "stub:unsafe",
     ) -> None:
         if not smiles:
             raise ValueError("StubVAE 需要非空的 SMILES 表")
@@ -144,8 +181,21 @@ class StubVAE:
         self.ckpt_sha256 = str(ckpt_sha256)
 
     def _index(self, z: np.ndarray) -> np.ndarray:
-        key = np.abs(z[:, 0]) * 1_000_003 + np.abs(z[:, 1]) * 97
-        return (key.astype(np.int64)) % len(self.table)
+        """全维确定性哈希 → 表下标。
+
+        **不能只用前两维**（组长审查 §2）：那样其余 ``latent_dim - 2`` 维对输出完全无影响，
+        映射是退化的 —— 策略在有效维上再怎么学，输出分布都与随机探索一样，
+        会诱导出「PPO 在 stub 上学不到东西」这类假结论。
+        用 blake2b 对整行字节取摘要，确定性、全维有效、分布均匀。
+        """
+        import hashlib
+
+        z = np.ascontiguousarray(z, dtype=np.float32)
+        out = np.empty(len(z), dtype=np.int64)
+        for i, row in enumerate(z):
+            digest = hashlib.blake2b(row.tobytes(), digest_size=8).digest()
+            out[i] = int.from_bytes(digest, "little") % len(self.table)
+        return out
 
     def encode(self, smiles: Sequence[str]):
         n = len(smiles)
