@@ -1,0 +1,354 @@
+"""WP2 单端点先导流水线。
+
+跑什么
+------
+train 拟合 → calib 校准 → **test 同池选点**，四种策略 × 多档 K，
+每条 (策略, K) 落一份 ``RunRecord``，可直接被组长的 ``collect_stats.py`` 按
+``(oracle, seed, budget)`` 对齐。
+
+没有正式划分时用 ``--pilot-split`` 自测；此时结果**只能叫 pilot**，
+不许进主表——组长给的 scaffold 划分到位后重跑同一命令即可。
+
+用法::
+
+    python -m molbo.wp2.run_pilot --endpoint herg --pilot-split --out runs/A_wp2_pilot
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Sequence
+
+import numpy as np
+
+from molbo.contracts import RunRecord, sha256_text
+
+from .data import ENDPOINTS, fingerprint, load_endpoint, tanimoto_to_train
+from .betas import select_beta
+from .metrics import hit_vector, summarize
+from .selectors import calibrated_ucb, mu_top, random_order, random_select, ucb
+from .splits import DEFAULT_K_GRID, load_split, make_pilot_split, validate_split
+from .uq import ConformalCalibrator, EnsembleUQ, IsotonicCalibrator, available
+
+
+def _git_commit() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def _env_fingerprint() -> Dict[str, str]:
+    info = {"host": platform.node(), "gpu": "", "rdkit": "", "torch": "", "cuda": ""}
+    try:
+        import rdkit
+
+        info["rdkit"] = rdkit.__version__
+    except Exception:
+        pass
+    try:
+        import torch
+
+        info["torch"] = torch.__version__
+        info["gpu"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+        info["cuda"] = torch.version.cuda or ""
+    except Exception:
+        info["torch"] = ""
+        info["gpu"] = "cpu"
+    return info
+
+
+def _subset(molecules, indices: Sequence[int]):
+    rows = sorted({int(i) for i in indices})
+    mols = [molecules[i] for i in rows if 0 <= i < len(molecules) and molecules[i].evaluable]
+    return mols
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="WP2 单端点先导")
+    p.add_argument("--endpoint", required=True, choices=sorted(ENDPOINTS))
+    p.add_argument("--data-dir", default="data/tdc")
+    p.add_argument("--split", help="正式 scaffold 划分 JSON")
+    p.add_argument("--pilot-split", action="store_true", help="用先导划分自测")
+    p.add_argument("--pilot-seed", type=int, default=0)
+    p.add_argument("--seed", type=int, default=0, help="预跑 seed（0–4）")
+    p.add_argument("--k", type=int, nargs="+", default=[10, 25, 50, 100])
+    p.add_argument(
+        "--beta",
+        type=float,
+        default=None,
+        help="不给则在校准集上按 AURC 选（组长裁定），选定后冻结",
+    )
+    p.add_argument("--alpha", type=float, default=0.1, help="conformal 目标误差率")
+    p.add_argument("--members", type=int, default=5)
+    p.add_argument("--hit-threshold", type=float, default=None, help="回归端点的命中阈值")
+    p.add_argument("--hit-direction", default="ge", choices=("ge", "le"))
+    p.add_argument("--out", default="runs/A_wp2_pilot")
+    p.add_argument("--env-id", default="E2", choices=("E1", "E2", "E3"))
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    out_root = Path(args.out)
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    molecules = load_endpoint(args.endpoint, args.data_dir)
+    meta = ENDPOINTS[args.endpoint]
+    task = meta["task"]
+
+    if args.pilot_split:
+        split = make_pilot_split(molecules, seed=args.pilot_seed)
+        split_desc = f"pilot(scaffold, seed={args.pilot_seed})"
+    elif args.split:
+        split = load_split(args.split)
+        split_desc = args.split
+    else:
+        print("必须给 --split 或 --pilot-split", file=sys.stderr)
+        return 2
+
+    report = validate_split(split, molecules, endpoint=args.endpoint, k_grid=args.k)
+    print(report.render())
+    if not report.ok:
+        print("\n划分未通过验收，停止。先修数据再跑。", file=sys.stderr)
+        return 1
+
+    train = _subset(molecules, split["train"])
+    calib = _subset(molecules, split["calib"])
+    test = _subset(molecules, split["test"])
+    print(f"\n[数据] train={len(train)} calib={len(calib)} test={len(test)}（仅可评价）")
+
+    Xtr = fingerprint([m.smiles for m in train])
+    Xca = fingerprint([m.smiles for m in calib])
+    Xte = fingerprint([m.smiles for m in test])
+    ytr = np.array([m.y for m in train], dtype=float)
+    yca = np.array([m.y for m in calib], dtype=float)
+    yte = np.array([m.y for m in test], dtype=float)
+
+    hits = hit_vector(
+        yte,
+        task,
+        threshold=args.hit_threshold,
+        direction=args.hit_direction,
+        positive=meta.get("positive", 1),
+    )
+    base_rate = float(hits.mean())
+    print(f"[标签] 命中率基线 {base_rate:.3f}，富集因子上限 {1 / base_rate:.2f}")
+
+    avail = available()
+    skipped = {k: v for k, v in avail.items() if v}
+    if skipped:
+        print(f"[UQ] 不可用并已记录原因：{skipped}")
+
+    model = EnsembleUQ(
+        task=task, n_members=args.members, seed=1000 + args.seed
+    ).fit(Xtr, ytr)
+    fit_ca = model.predict(Xca)
+    fit_te = model.predict(Xte)
+
+    # 分类与回归的校准量纲不同，必须分开（见 uq.IsotonicCalibrator 的说明）
+    if task == "classification":
+        iso = IsotonicCalibrator().fit(fit_ca.mu, yca)
+        mu_cal = iso.apply(fit_te.mu)
+        sigma_cal = IsotonicCalibrator.bernoulli_sigma(mu_cal)
+        cal_info = {
+            "kind": "isotonic",
+            "note": "分类：isotonic 校准概率，sigma=sqrt(p(1-p))",
+        }
+        print(
+            f"[校准] isotonic；sigma 均值 原始 {fit_te.sigma.mean():.4f} → "
+            f"校准后 {sigma_cal.mean():.4f}"
+        )
+    else:
+        conformal = ConformalCalibrator(alpha=args.alpha).fit(fit_ca.mu, fit_ca.sigma, yca)
+        mu_cal = fit_te.mu
+        sigma_cal = conformal.apply(fit_te.sigma)
+        cal_info = {"kind": "conformal", "alpha": args.alpha, "factor": conformal.factor}
+        print(f"[校准] split-conformal alpha={args.alpha} 因子={conformal.factor:.4f}")
+
+    # β 只能在校准集上选，所以这里要的是「把同一套校准量作用到 calib 自身」的结果，
+    # 不能用上面那份 test 侧的 mu/sigma（长度不同，而且会变成看测试集调参）。
+    if task == "classification":
+        mu_cb_cal = iso.apply(fit_ca.mu)
+        sigma_cb_cal = IsotonicCalibrator.bernoulli_sigma(mu_cb_cal)
+    else:
+        mu_cb_cal = fit_ca.mu
+        sigma_cb_cal = conformal.apply(fit_ca.sigma)
+
+    # ---- β：只在校准集上选，选定后冻结（组长 §2.2）----
+    hits_ca = hit_vector(
+        yca,
+        task,
+        threshold=args.hit_threshold,
+        direction=args.hit_direction,
+        positive=meta.get("positive", 1),
+    )
+    beta_info = select_beta(mu_cb_cal, sigma_cb_cal, hits_ca)
+    beta = float(beta_info["beta"]) if args.beta is None else float(args.beta)
+    if args.beta is not None:
+        beta_info = {**beta_info, "beta": beta, "on": "manual_override"}
+    print(
+        f"[β] 选定 {beta}（来源 {beta_info['on']}，"
+        f"calib AURC 极差 {beta_info['spread']:.4f}"
+        + ("，噪声区→取 1.0" if beta_info["insensitive"] else "")
+        + "）"
+    )
+
+    novelty = 1.0 - tanimoto_to_train(Xte.astype(np.uint8), Xtr.astype(np.uint8))
+    print(f"[距离基线] test 到 train 最大相似度均值 {1 - novelty.mean():.3f}")
+
+    strategies = ("random", "mu_top", "ucb", "calibrated_ucb")
+
+    config = {
+        "endpoint": args.endpoint,
+        "task": task,
+        "split": split_desc,
+        "split_indices": {p: len(split[p]) for p in ("train", "calib", "test")},
+        "k": args.k,
+        "beta": beta,
+        "beta_selection": beta_info,
+        "alpha": args.alpha,
+        "members": args.members,
+        "seed": args.seed,
+        "env_id": args.env_id,
+        "hit_threshold": args.hit_threshold,
+        "hit_direction": args.hit_direction,
+        "calibration": cal_info,
+        "uq_available": avail,
+    }
+    config_sha = sha256_text(json.dumps(config, sort_keys=True, ensure_ascii=False))
+    pool_sha = sha256_text(
+        json.dumps({p: sorted(split[p]) for p in ("train", "calib", "test")}, sort_keys=True)
+    )
+    env = _env_fingerprint()
+    commit = _git_commit()
+
+    selector_orders = {}
+    for name in strategies:
+        if name == "random":
+            # 必须是完整排列，不能是「已排序的随机子集」
+            selector_orders[name] = random_order(len(hits), seed=args.seed)
+        elif name == "mu_top":
+            selector_orders[name] = mu_top(fit_te.mu, fit_te.sigma, len(hits))
+        elif name == "ucb":
+            selector_orders[name] = ucb(fit_te.mu, fit_te.sigma, len(hits), beta=beta)
+        else:
+            selector_orders[name] = calibrated_ucb(
+                mu_cal, sigma_cal, len(hits), beta=beta
+            )
+    rows: List[dict] = []
+    note = (
+        f"WP2 先导（{'先导划分' if args.pilot_split else '正式划分'}）；"
+        f"UQ 不可用：{skipped or '无'}；"
+        "WP2 为离线标注预算问题，budget 记为本轮的标注预算 K"
+    )
+    for name, order in selector_orders.items():
+        summary = summarize(hits, order, args.k)
+        for k in args.k:
+            cell = summary["at_k"].get(int(k), {})
+            run_id = f"A_wp2_{name}_{args.endpoint}_s{args.seed}_b{k}"
+            run_dir = out_root / run_id
+            run_dir.mkdir(parents=True, exist_ok=True)
+            metrics = {
+                "run_id": run_id,
+                "strategy": name,
+                "endpoint": args.endpoint,
+                "oracle": f"wp2:{args.endpoint}",
+                "task": task,
+                "seed": args.seed,
+                "k": int(k),
+                "cell": cell,
+                "aurc": summary["aurc"],
+                "aurc_random": summary["aurc_random"],
+                "excess_aurc": summary["excess_aurc"],
+                "base_rate": summary["base_rate"],
+                "ef_ceiling": summary["ef_ceiling"],
+                "n_positives": summary["n_positives"],
+                "n_evaluable": summary["n_evaluable"],
+                "split": split_desc,
+                "beta": beta,
+                "beta_selection": beta_info,
+                "alpha": args.alpha,
+                "calibration": cal_info,
+            }
+            (run_dir / "metrics.json").write_text(
+                json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            record = RunRecord(
+                run_id=run_id,
+                seat="A",
+                method=f"wp2_{name}",
+                oracle=f"wp2:{args.endpoint}",
+                budget=int(k),
+                seed=int(args.seed),
+                pool_sha256=pool_sha,
+                config_sha256=config_sha,
+                git_commit=commit,
+                ckpt_sha256="",
+                env_id=args.env_id,
+                host=env["host"],
+                gpu=env["gpu"],
+                rdkit=env["rdkit"],
+                torch=env["torch"],
+                cuda=env["cuda"],
+                status="ok",
+                metrics_path=str(run_dir / "metrics.json"),
+                trace_path=str(run_dir / "metrics.json"),
+                note=note,
+                extra={
+                    "strategy": name,
+                    "task": task,
+                    "uq_available": avail,
+                    "pool_fingerprint_scheme": "split_v1",
+                    "beta_selected": beta_info["beta"],
+                    "beta_selected_on": beta_info["on"],
+                    "beta_insensitive": beta_info["insensitive"],
+                    "endpoint": args.endpoint,
+                },
+            )
+            record.dump(run_dir / "manifest.json")
+            rows.append(
+                {
+                    "strategy": name,
+                    "k": int(k),
+                    "hit_rate": cell.get("hit_rate"),
+                    "ef": cell.get("enrichment_factor"),
+                    "cost_per_hit": cell.get("cost_per_hit"),
+                    "n_hits": cell.get("n_hits"),
+                    "excess_aurc": summary["excess_aurc"],
+                }
+            )
+
+    header = f"{'strategy':16s}{'K':>6s}{'hit_rate':>10s}{'EF':>8s}{'cost/hit':>10s}{'n_hits':>8s}"
+    print("\n" + header)
+    print("-" * len(header))
+    for r in rows:
+        cph = r["cost_per_hit"]
+        cph_s = "inf" if cph == float("inf") else f"{cph:.2f}"
+        print(
+            f"{r['strategy']:16s}{r['k']:>6d}{r['hit_rate']:>10.3f}"
+            f"{r['ef']:>8.3f}{cph_s:>10s}{r['n_hits']:>8d}"
+        )
+
+    table = out_root / "summary.tsv"
+    with table.open("w", encoding="utf-8", newline="") as fh:
+        fh.write("strategy\tK\thit_rate\tEF\tcost_per_hit\tn_hits\texcess_aurc\n")
+        for r in rows:
+            fh.write(
+                f"{r['strategy']}\t{r['k']}\t{r['hit_rate']}\t{r['ef']}"
+                f"\t{r['cost_per_hit']}\t{r['n_hits']}\t{r['excess_aurc']}\n"
+            )
+    print(f"\n[输出] {out_root}/  （每格一份 manifest.json + metrics.json，汇总 {table}）")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
