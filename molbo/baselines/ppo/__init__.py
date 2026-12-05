@@ -5,6 +5,7 @@
 budget    预算账本（append-only JSONL，可逐笔复算、可断点恢复）
 scoring   Oracle 的记账包装（去重 / 有效性 / 缓存 / 失败兜底）
 policy    潜空间策略；随机策略现在可用，PPO 需要 torch
+controls  在线对照选点器（Random / LSBO-EI / UCB / VP-EI）
 runner    在线循环，产出 RunRecord
 
 先用 ``RandomLatentPolicy`` + ``OnlineRunner`` 把机制跑通，
@@ -23,6 +24,12 @@ from .budget import (
     ChargePolicy,
     Event,
     read_events,
+)
+from .controls import (
+    ACQSelector,
+    RandomSelector,
+    load_lambda,
+    make_online_selector,
 )
 from .policy import LatentPolicy, PPOLatentPolicy, RandomLatentPolicy
 from .runner import OnlineRunner, RoundStats
@@ -46,4 +53,8 @@ __all__ = [
     "PPOLatentPolicy",
     "OnlineRunner",
     "RoundStats",
+    "ACQSelector",
+    "RandomSelector",
+    "make_online_selector",
+    "load_lambda",
 ]
