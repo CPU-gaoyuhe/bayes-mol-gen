@@ -1,0 +1,154 @@
+"""在线对照的选点器：Random / LSBO-EI / UCB / VP-EI。
+
+组长裁定（`docs/答复_A待确认清单_20261205.md` §3.2）：
+
+> EI / UCB / VP-EI 的选取逻辑**必须** ``from molbo.acq import ...`` 直接调用，不许重写。
+> 池化主表用的就是这份代码，两份表口径相同的唯一保证是同一份实现。
+
+因此本模块**不实现**任何采集函数公式，只做三件事：
+1. 把候选集交给 ``molbo.loop.GPSurrogate``（**Tanimoto 核**，与 Amendment A1 一致）算 ``mu/sigma``；
+2. 调 ``molbo.acq`` 的现成实现给候选打分；
+3. 取前 ``k`` 个下标。
+
+λ 一律从 ``configs/vp_ei_lambda.json`` 读（组长产出），**不许自己填**。
+文件缺失时给出明确的生成提示，不静默用 0。
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import List, Optional, Sequence
+
+import numpy as np
+
+from molbo.acq import make_acq
+from molbo.loop import GPSurrogate, morgan_matrix
+
+#: 采集函数方法名 → 需要 λ
+ACQ_METHODS = ("ei", "ucb", "vp_ei")
+DEFAULT_LAMBDA_PATH = (
+    Path(__file__).resolve().parents[3] / "configs" / "vp_ei_lambda.json"
+)
+
+
+def load_lambda(path: str | Path | None = None) -> float:
+    """读 VP-EI 的 λ。兼容几种常见字段名，读不到就明确报错。"""
+    p = Path(path) if path else DEFAULT_LAMBDA_PATH
+    if not p.is_file():
+        raise FileNotFoundError(
+            f"缺少 VP-EI 的 λ 配置：{p}\n"
+            "该文件由组长产出（只在 JNK3 + 预跑 seed 0–4 上选，官方 seed 之前完成）。\n"
+            "在拿到之前不要跑 VP-EI-online，也不要自己填 λ——"
+            "否则线上表与池化表的 VP-EI 不是同一个方法。"
+        )
+    raw = json.loads(p.read_text(encoding="utf-8"))
+    for key in ("lambda", "lam", "lam_vp_ei", "value"):
+        if key in raw:
+            return float(raw[key])
+    if isinstance(raw.get("selected"), dict):
+        for key in ("lambda", "lam", "value"):
+            if key in raw["selected"]:
+                return float(raw["selected"][key])
+    raise ValueError(
+        f"{p} 里找不到 λ 字段（试过 lambda / lam / value / selected.*），实际键 {sorted(raw)}"
+    )
+
+
+class RandomSelector:
+    """Random-online：每轮在候选里均匀抽 ``k`` 个。"""
+
+    name = "random"
+
+    def __init__(self, seed: int = 0) -> None:
+        self.rng = np.random.default_rng(int(seed))
+
+    def observe(self, smiles: Sequence[str], scores: np.ndarray) -> None:
+        return None
+
+    def select(self, candidates: Sequence[str], k: int) -> List[int]:
+        n = len(candidates)
+        k = int(min(max(k, 0), n))
+        if k == 0:
+            return []
+        return self.rng.permutation(n)[:k].tolist()
+
+
+class ACQSelector:
+    """LSBO-EI / UCB / VP-EI 的在线版：GP(Tanimoto) → ``molbo.acq`` → 取前 k。"""
+
+    name = "acq"
+
+    def __init__(
+        self,
+        method: str,
+        *,
+        beta: float = 2.0,
+        lam: Optional[float] = None,
+        seed: int = 0,
+        kernel: str = "tanimoto",
+        lambda_path: str | Path | None = None,
+    ) -> None:
+        key = method.lower()
+        if key not in ACQ_METHODS:
+            raise ValueError(f"未知采集函数 {method!r}，可选 {ACQ_METHODS}")
+        if key == "vp_ei":
+            lam = load_lambda(lambda_path) if lam is None else float(lam)
+        self.method = key
+        self.lam = lam
+        self.beta = float(beta)
+        self.kernel = kernel
+        self.acq = make_acq(key, lam=float(lam or 0.0), beta=self.beta)
+        self.gp = GPSurrogate(seed=seed, kernel=kernel)
+        self._smiles: List[str] = []
+        self._scores: List[float] = []
+
+    # ------------------------------------------------------------------ #
+    def observe(self, smiles: Sequence[str], scores: np.ndarray) -> None:
+        scores = np.asarray(scores, dtype=float)
+        for smi, val in zip(smiles, scores):
+            if np.isfinite(val):
+                self._smiles.append(smi)
+                self._scores.append(float(val))
+
+    @property
+    def n_observed(self) -> int:
+        return len(self._smiles)
+
+    def select(self, candidates: Sequence[str], k: int) -> List[int]:
+        n = len(candidates)
+        k = int(min(max(k, 0), n))
+        if k == 0:
+            return []
+        if self.n_observed == 0:
+            # 还没有任何观测：GP 无从拟合，按原序取前 k（初始观测由 B0 统一负责）
+            return list(range(k))
+
+        X_obs = morgan_matrix(self._smiles)
+        X_cand = morgan_matrix(list(candidates))
+        mu, sd = self.gp.fit_predict(X_obs, np.asarray(self._scores), X_cand)
+        best = float(np.max(self._scores))
+        values = np.asarray(self.acq.score(mu, sd, best), dtype=float)
+        # 稳定排序：同分取低下标，与 WP2 的 rank_indices 口径一致
+        order = np.argsort(-values, kind="stable")
+        return order[:k].tolist()
+
+    def state_dict(self) -> dict:
+        return {
+            "kind": self.name,
+            "method": self.method,
+            "beta": self.beta,
+            "lam": self.lam,
+            "kernel": self.kernel,
+        }
+
+
+def make_online_selector(method: str, *, seed: int = 0, beta: float = 2.0,
+                          lam: Optional[float] = None,
+                          lambda_path: str | Path | None = None):
+    """按方法名造选点器。``random`` 走 :class:`RandomSelector`，其余走 :class:`ACQSelector`。"""
+    if method.lower() == "random":
+        return RandomSelector(seed=seed)
+    return ACQSelector(
+        method, beta=beta, lam=lam, seed=seed, lambda_path=lambda_path
+    )

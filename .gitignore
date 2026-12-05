@@ -1,5 +1,6 @@
 # --- 数据与产物：不进 git（体积大、机器相关，走共享网盘 + sha256）---
 runs/
+runs_online/        # 在线/PPO 的 run（组长 v1 §5：与池化 runs/ 物理隔离）
 pools/
 ckpt/
 data/
