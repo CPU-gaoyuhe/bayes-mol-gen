@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from molbo.wp2 import acceptance, describe_formal, verify_interop  # noqa: E402
+from molbo.wp2 import acceptance, describe_formal, export_records, verify_interop  # noqa: E402
 
 HEADER = ["strategy", "K", "hit_rate", "EF", "cost_per_hit", "n_hits", "excess_aurc",
           "endpoint", "seed", "label"]
@@ -91,6 +91,33 @@ class TestInteropModule(unittest.TestCase):
         self.assertEqual(set(verify_interop.STRICT), {"drd2", "jnk3", "gsk3b"})
         self.assertEqual(set(verify_interop.LOOSE), {"qed", "logp_sa"})
         self.assertAlmostEqual(verify_interop.TOL_STRICT, 1e-9)
+
+
+
+class TestExportRecords(unittest.TestCase):
+    def test_flatten_merges_manifest_and_cell(self):
+        man = {"run_id": "r1", "oracle": "wp2:herg", "seed": 1000, "note": "x", "extra": {}}
+        met = {
+            "run_id": "r1",
+            "strategy": "ucb",
+            "k": 10,
+            "cell": {"hit_rate": 0.9, "n_hits": 9, "n_evaluable": 131,
+                     "enrichment_factor": 1.2, "cost_per_hit": 1.0,
+                     "precision_at_k": 0.9, "recall_at_k": 0.1, "zero_hit": 0},
+        }
+        row = export_records.flatten(man, met)
+        self.assertEqual(row["oracle"], "wp2:herg")
+        self.assertEqual(row["strategy"], "ucb")
+        self.assertAlmostEqual(row["hit_rate"], 0.9)
+        self.assertEqual(row["n_hits"], 9)
+        # note / extra 不进扁平表
+        self.assertNotIn("note", row)
+        self.assertNotIn("extra", row)
+        self.assertNotIn("cell", row)
+
+    def test_csv_fields_cover_cell_outputs(self):
+        for col in ("hit_rate", "n_hits", "enrichment_factor", "excess_aurc"):
+            self.assertIn(col, export_records.CSV_FIELDS)
 
 
 if __name__ == "__main__":
