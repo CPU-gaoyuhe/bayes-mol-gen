@@ -513,6 +513,37 @@ class TestPPOWithRunner(unittest.TestCase):
 
 
 
+class TestSelectorDedup(unittest.TestCase):
+    """在线对照的公平性：两个选点器都必须排除已观测 + 批内去重。
+
+    否则同一轮里重复分子只计费一次，各方法实际吃掉的预算不同，对比作废。
+    实测：未去重时 B=500 的 random 只吃到 270/500，去重后 498/500。
+    """
+
+    def test_random_selector_excludes_observed(self):
+        sel = RandomSelector(seed=0)
+        sel.observe(["CCO", "CCN"], np.array([0.1, 0.2]))
+        picked = sel.select(["CCO", "CCC", "CCN", "CCCl"], 10)
+        self.assertEqual([["CCO", "CCC", "CCN", "CCCl"][i] for i in picked], ["CCC", "CCCl"])
+
+    def test_random_selector_dedupes_batch(self):
+        sel = RandomSelector(seed=0)
+        picked = sel.select(["CCO", "CCO", "CCC", "CCC"], 10)
+        self.assertEqual(len(picked), 2)  # 只剩两个不同分子
+
+    def test_acq_selector_dedupes_batch(self):
+        sel = ACQSelector("ucb", seed=0)
+        sel.observe(["CCO"], np.array([0.1]))
+        picked = sel.select(["CCN", "CCN", "CCN", "CCC"], 10)
+        got = [["CCN", "CCN", "CCN", "CCC"][i] for i in picked]
+        self.assertEqual(sorted(got), ["CCC", "CCN"])
+
+    def test_acq_selector_returns_empty_when_all_seen(self):
+        sel = ACQSelector("ucb", seed=0)
+        sel.observe(["CCO"], np.array([0.1]))
+        self.assertEqual(sel.select(["CCO"], 5), [])
+
+
 class TestVPEILambdaGuard(unittest.TestCase):
     """组长 576ce64：VP-EI 的 λ 选择域限定 λ>0。"""
 

@@ -69,16 +69,28 @@ class RandomSelector:
 
     def __init__(self, seed: int = 0) -> None:
         self.rng = np.random.default_rng(int(seed))
+        self._seen: set = set()
 
     def observe(self, smiles: Sequence[str], scores: np.ndarray) -> None:
-        return None
+        for smi in smiles:
+            if smi:
+                self._seen.add(smi)
 
     def select(self, candidates: Sequence[str], k: int) -> List[int]:
-        n = len(candidates)
-        k = int(min(max(k, 0), n))
+        # 与 ACQSelector 同一口径：排除已观测 + 批内去重。
+        # 否则 Random-online 会反复抽到旧分子，实际预算消耗低于 BO 方法，
+        # 对比就不公平（实测 B=500 只吃到 270）。
+        keep, batch_seen = [], set()
+        for i, smi in enumerate(candidates):
+            if not smi or smi in self._seen or smi in batch_seen:
+                continue
+            batch_seen.add(smi)
+            keep.append(i)
+        k = int(min(max(k, 0), len(keep)))
         if k == 0:
             return []
-        return self.rng.permutation(n)[:k].tolist()
+        picked = self.rng.permutation(len(keep))[:k]
+        return [keep[j] for j in picked.tolist()]
 
 
 class ACQSelector:
@@ -139,14 +151,29 @@ class ACQSelector:
             # 还没有任何观测：GP 无从拟合，按原序取前 k（初始观测由 B0 统一负责）
             return list(range(k))
 
+        # 排序前做两件事，都是为了「各方法实际吃掉的预算一致」：
+        # 1) 丢掉已观测过的分子 —— 重复评估不产生信息；
+        # 2) 批内去重 —— VAE 对 2000 个随机潜向量会解出大量相同 SMILES，
+        #    不去重时 EI 的前十名里常有重复，一轮只计费 1-8 个（实测）。
+        seen = set(self._smiles)
+        keep, batch_seen = [], set()
+        for i, smi in enumerate(candidates):
+            if not smi or smi in seen or smi in batch_seen:
+                continue
+            batch_seen.add(smi)
+            keep.append(i)
+        if not keep:
+            return []
+        cand = [candidates[i] for i in keep]
+
         X_obs = morgan_matrix(self._smiles)
-        X_cand = morgan_matrix(list(candidates))
+        X_cand = morgan_matrix(cand)
         mu, sd = self.gp.fit_predict(X_obs, np.asarray(self._scores), X_cand)
         best = float(np.max(self._scores))
         values = np.asarray(self.acq.score(mu, sd, best), dtype=float)
         # 稳定排序：同分取低下标，与 WP2 的 rank_indices 口径一致
         order = np.argsort(-values, kind="stable")
-        return order[:k].tolist()
+        return [keep[j] for j in order[:k].tolist()]
 
     def state_dict(self) -> dict:
         return {
