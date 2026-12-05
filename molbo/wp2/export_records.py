@@ -46,6 +46,18 @@ def _load(run_dir: Path):
     return man, met
 
 
+_RID = __import__("re").compile(
+    r"^A_(?:ctrl|ppo)_(?P<oracle>[a-z0-9]+)_(?P<method>random|ei|ucb|ucb_online|vp_ei|ppo|"
+    r"calibrated_ucb|mu_top)_s(?P<seed>\d+)_b(?P<budget>\d+)"
+)
+
+
+def _method_from_run_id(run_id: str) -> str | None:
+    """在线/PPO 的 metrics 里没有 ``strategy``，从 run_id 反推。"""
+    m = _RID.match(run_id or "")
+    return m.group("method") if m else None
+
+
 def flatten(man: dict, met: dict) -> dict:
     """manifest + metrics + cell 摊平成一层的字典。"""
     row = {}
@@ -55,6 +67,8 @@ def flatten(man: dict, met: dict) -> dict:
             if k in ("cell", "extra", "note"):
                 continue
             row[k] = v
+    if not row.get("strategy"):
+        row["strategy"] = _method_from_run_id(str(row.get("run_id") or ""))
     row.update(
         {
             "hit_rate": cell.get("hit_rate"),
@@ -70,8 +84,10 @@ def flatten(man: dict, met: dict) -> dict:
     return row
 
 
-def export(runs_root: Path, out_dir: Path):
+def export(runs_root: Path, out_dir: Path, include: str | None = None):
     dirs = sorted({p.parent for p in runs_root.rglob("manifest.json")})
+    if include:
+        dirs = [d for d in dirs if include in d.name]
     if not dirs:
         raise SystemExit(f"{runs_root} 下没有 manifest.json")
     records = []
@@ -105,10 +121,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="导出 RunRecord 到 deliver/wp2/records/")
     ap.add_argument("--runs", default=str(ROOT / "runs_online" / "A_wp2_formal"))
     ap.add_argument("--out", default=str(ROOT / "deliver" / "wp2" / "records"))
+    ap.add_argument("--include", default=None, help="只导出 run 目录名含该子串的")
     a = ap.parse_args(argv)
 
-    records, lines = export(Path(a.runs), Path(a.out))
-    eps = sorted({r.get("endpoint") for r in records})
+    records, lines = export(Path(a.runs), Path(a.out), a.include)
+    eps = sorted({str(r.get("endpoint") or "ppo:online") for r in records})
     sts = sorted({r.get("strategy") for r in records})
     print(f"导出 {len(records)} 条")
     print(f"  端点  : {', '.join(map(str, eps))}")
