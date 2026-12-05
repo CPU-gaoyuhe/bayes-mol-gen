@@ -1,0 +1,55 @@
+# --- 数据与产物：不进 git（体积大、机器相关，走共享网盘 + sha256）---
+runs/
+pools/
+ckpt/
+data/
+*.tar.zst
+*.tar.gz
+*.zip
+*.parquet
+*.npz
+*.pkl
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# --- 三台机器的本地环境指纹与临时文件 ---
+env_local.txt
+*.log
+logs/
+tmp/
+scratch/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+*.egg-info/
+
+# --- 编辑器与系统 ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- DSH / 本地会话遗留 ---
+.dsh-switchman/
+.dsh_scripts/
+.dsh_ops/
+.ssh_ops/
+
+# --- Office 临时锁文件（成品 docx/pptx 仍要入库）---
+~$*.docx
+~$*.pptx
+~$*.xlsx
+*.tmp.docx
+*.tmp.pptx
+
+# --- 报告中间产物：pdf 导出与录屏不入库 ---
+report/**/*.pdf
+slides/**/*.mp4
+slides/**/*.mov
