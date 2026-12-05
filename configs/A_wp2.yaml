@@ -9,8 +9,13 @@ env_id: E2
 endpoints:
   caco2_wang:
     task: regression
-    # ⚠ 待组长冻结：单位、是否已取 log、命中阈值与方向
-    hit_threshold: null
+    # 已冻结（组长 2026-12-05 23:35 裁定，预注册 Amendment A4）：
+    #   y = log10(表观渗透系数 Papp, cm/s)，由 Wang et al. 2016 定义
+    #   命中 = y >= -5.0（10^-5 cm/s 高渗透性判据），方向 ge
+    # 阈值写法约束：正文只能写「物理惯例 + train 侧近平衡(0.462)」；
+    #   test 基率/EF 天花板 2.36 只能作为**事后观察**出现，不得作为选择依据。
+    # data.py 仍强制显式传阈值（显式失败优于默认值兜底），不要改成默认。
+    hit_threshold: -5.0
     hit_direction: ge
   bbb_martins:
     task: classification

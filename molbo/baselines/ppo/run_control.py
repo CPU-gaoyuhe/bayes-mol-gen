@@ -38,9 +38,35 @@ import hashlib  # noqa: E402
 import numpy as np  # noqa: E402
 
 from molbo.baselines.ppo.controls import make_online_selector  # noqa: E402
+from molbo.baselines.ppo.policy import RandomLatentPolicy  # noqa: E402
 from molbo.baselines.ppo.runner import OnlineRunner  # noqa: E402
+from molbo.baselines.ppo.vae_backbone import load_backbone  # noqa: E402
 from molbo.oracle import make_oracle  # noqa: E402
+from molbo.wp2.verify_interop import STRICT as PPO_ORACLES  # noqa: E402
+from molbo.wp2.verify_interop import direct_pkl_scorer  # noqa: E402
 from molbo.wp2.data import load_endpoint  # noqa: E402
+
+
+class PklOracle:
+    """E2 上 ``tdc`` 装不上，``make_oracle('drd2')`` 会 ``ModuleNotFoundError``。
+
+    所以 PMO 那三个（drd2/jnk3/gsk3b）走直读 pkl 的 scorer，
+    指纹口径由 :mod:`molbo.wp2.verify_interop` 统一保证（drd2 用 r3 计数、
+    jnk3/gsk3b 用 r2 二值位向量）。其余（qed/logp_sa）仍走 ``make_oracle``。
+    """
+
+    def __init__(self, name: str, pkl_dir: Path) -> None:
+        self.name = name
+        self._fn = direct_pkl_scorer(pkl_dir / f"{name}_current.pkl", name)
+
+    def score(self, smiles):
+        return self._fn(smiles)
+
+
+def build_oracle(name: str, pkl_dir: Path):
+    if name in PPO_ORACLES:
+        return PklOracle(name, pkl_dir)
+    return make_oracle(name)
 
 
 class PoolIndexBackbone:
@@ -113,6 +139,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="在线对照 run（固定池 + 采集函数选点）")
     p.add_argument("--method", required=True, choices=METHODS)
     p.add_argument("--oracle", default="qed", help="molbo.oracle 的 oracle 名")
+    p.add_argument(
+        "--backbone", default="vae", choices=("vae", "pool"),
+        help="vae=从正式 VAE 解码候选（协议口径）；pool=固定池（仅快速联调）",
+    )
+    p.add_argument("--ckpt", default="ckpt/vae_l56.pt", help="--backbone vae 的权重")
+    p.add_argument("--latent-dim", type=int, default=56)
     p.add_argument("--endpoint", default=None, help="候选结构来源端点（默认取 oracle 同名）")
     p.add_argument("--data-dir", default="data/tdc")
     p.add_argument("--budget", type=int, default=40)
@@ -122,6 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--beta", type=float, default=2.0)
     p.add_argument("--lam", type=float, default=None, help="显式 λ；不给且 method=vp_ei 时读文件")
     p.add_argument("--lambda-path", default="configs/vp_ei_lambda.json")
+    p.add_argument("--pkl-dir", default="oracle", help="含 <oracle>_current.pkl 的目录")
     p.add_argument("--out", default=None)
     p.add_argument("--resume", action="store_true")
     return p
@@ -155,11 +188,18 @@ def main(argv=None) -> int:
             )
             return 2
 
-    ep, smiles = candidate_pool(a.oracle, a.endpoint, a.data_dir)
-    print(f"[候选] {ep}: {len(smiles)} 条")
-
-    backbone = PoolIndexBackbone(smiles)
-    oracle = make_oracle(a.oracle)
+    if a.backbone == "vae":
+        # 协议口径：每轮从 VAE 先验抽样并解码，再交给采集函数重排。
+        # 候选来自生成模型而非固定池——这才是「online」。
+        backbone = load_backbone(a.ckpt, latent_dim=a.latent_dim)
+        policy = RandomLatentPolicy(latent_dim=a.latent_dim)
+        print(f"[候选] VAE {a.ckpt}（latent={a.latent_dim}），每轮解 {a.candidates} 条")
+    else:
+        ep, smiles = candidate_pool(a.oracle, a.endpoint, a.data_dir)
+        print(f"[候选] 固定池 {ep}: {len(smiles)} 条（仅联调，非协议口径）")
+        backbone = PoolIndexBackbone(smiles)
+        policy = PermutationPolicy(len(smiles), seed=a.seed)
+    oracle = build_oracle(a.oracle, Path(a.pkl_dir))
     selector = make_online_selector(
         a.method, seed=a.seed, beta=a.beta, lam=lam, lambda_path=a.lambda_path
     )
@@ -170,9 +210,7 @@ def main(argv=None) -> int:
     runner = OnlineRunner(
         backbone,
         oracle,
-        # 候选无放回遍历池；真正的「聪明」在 selector。
-        # 首轮 selector 无观测 → 取前 quota 条，等价于随机初始设计 B0。
-        PermutationPolicy(len(smiles), seed=a.seed),
+        policy,
         out,
         run_id=f"A_ctrl_{a.oracle}_{a.method}_s{a.seed}_b{a.budget}",
         oracle_name=a.oracle,
