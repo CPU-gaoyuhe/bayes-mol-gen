@@ -32,7 +32,7 @@ from molbo.baselines.ppo.controls import (  # noqa: E402
     RandomSelector,
     load_lambda,
 )
-from molbo.baselines.ppo.policy import RandomLatentPolicy  # noqa: E402
+from molbo.baselines.ppo.policy import PPOLatentPolicy, RandomLatentPolicy  # noqa: E402
 from molbo.baselines.ppo.runner import OnlineRunner  # noqa: E402
 from molbo.baselines.ppo.scoring import AccountingScorer  # noqa: E402
 from molbo.contracts import RunRecord  # noqa: E402
@@ -385,6 +385,124 @@ class TestOnlineControls(unittest.TestCase):
         st = sel.state_dict()
         self.assertEqual(st["method"], "ei")
         self.assertEqual(st["kernel"], "tanimoto")
+
+
+
+try:
+    import torch  # noqa: F401
+
+    _HAS_TORCH = True
+except Exception:  # pragma: no cover
+    _HAS_TORCH = False
+
+
+@unittest.skipUnless(_HAS_TORCH, "需要 torch")
+class TestPPOLatentPolicy(unittest.TestCase):
+    def _policy(self, latent_dim=4, seed=0, **kw):
+        return PPOLatentPolicy(latent_dim=latent_dim, seed=seed, device="cpu", **kw)
+
+    def test_propose_shape_and_finite(self):
+        pol = self._policy()
+        z = pol.propose(16, np.random.default_rng(0))
+        self.assertEqual(z.shape, (16, 4))
+        self.assertTrue(np.isfinite(z).all())
+
+    def test_state_dict_is_json_serializable(self):
+        pol = self._policy()
+        json.dumps(pol.state_dict())  # 不能抛
+
+    def test_update_moves_mu_toward_high_reward(self):
+        """奖励与第 0 维正相关 → 多轮更新后 mu[0] 应显著为正。"""
+        pol = self._policy(latent_dim=3, lr=1e-2)
+        rng = np.random.default_rng(0)
+        for _ in range(25):
+            z = pol.propose(64, rng)
+            pol.update(z, z[:, 0])
+        self.assertGreater(float(pol.mu[0].item()), 0.5)
+        self.assertEqual(pol.updates, 25)
+
+    def test_update_ignores_nan_rewards(self):
+        pol = self._policy()
+        z = pol.propose(8, np.random.default_rng(0))
+        r = np.array([1.0, np.nan, 2.0, np.nan, 3.0, np.nan, np.nan, 0.5])
+        diag = pol.update(z, r)
+        self.assertEqual(diag["n_valid"], 4.0)
+        self.assertTrue(np.isfinite(diag["loss"]))
+
+    def test_all_nan_rewards_is_noop(self):
+        pol = self._policy()
+        mu_before = pol.mu.detach().clone()
+        z = pol.propose(6, np.random.default_rng(0))
+        diag = pol.update(z, np.full(6, np.nan))
+        self.assertEqual(diag["updated"], 0.0)
+        self.assertTrue(torch.equal(mu_before, pol.mu.detach()))
+        self.assertEqual(pol.updates, 0)
+
+    def test_std_stays_in_bounds(self):
+        pol = self._policy(latent_dim=3, lr=1.0, entropy_coef=5.0, epochs=8)
+        rng = np.random.default_rng(1)
+        for _ in range(10):
+            z = pol.propose(32, rng)
+            pol.update(z, z[:, 0])
+        ls = pol.log_std.detach()
+        self.assertTrue(bool((ls >= pol.min_log_std).all()))
+        self.assertTrue(bool((ls <= pol.max_log_std).all()))
+
+    def test_same_seed_gives_same_proposals(self):
+        a = self._policy(seed=7).propose(8, np.random.default_rng(3))
+        b = self._policy(seed=7).propose(8, np.random.default_rng(3))
+        np.testing.assert_array_equal(a, b)
+
+    def test_save_load_roundtrip(self):
+        import tempfile
+        from pathlib import Path as _P
+
+        pol = self._policy()
+        z = pol.propose(16, np.random.default_rng(0))
+        pol.update(z, z[:, 0])
+        with tempfile.TemporaryDirectory() as td:
+            path = _P(td) / "ppo.pt"
+            pol.save(path)
+            fresh = self._policy()
+            self.assertFalse(torch.equal(fresh.mu.detach(), pol.mu.detach()))
+            fresh.load(path)
+            self.assertTrue(torch.allclose(fresh.mu.detach(), pol.mu.detach()))
+            self.assertEqual(fresh.updates, pol.updates)
+
+    def test_wrong_latent_dim_rejected(self):
+        pol = self._policy(latent_dim=4)
+        with self.assertRaises(ValueError):
+            pol.update(np.zeros((3, 5), dtype=np.float32), np.ones(3))
+
+
+@unittest.skipUnless(_HAS_TORCH, "需要 torch")
+class TestPPOWithRunner(unittest.TestCase):
+    def test_runner_end_to_end_with_ppo(self):
+        import tempfile
+        from pathlib import Path as _P
+
+        with tempfile.TemporaryDirectory() as td:
+            out = _P(td) / "run"
+            runner = OnlineRunner(
+                FixedBackbone(VALID),
+                ToyOracle(),
+                PPOLatentPolicy(latent_dim=4, seed=0, device="cpu", epochs=2),
+                out,
+                run_id="A_ppo_toy_s0_b8",
+                oracle_name="toy",
+                seed=0,
+                budget=8,
+                n_candidates=32,
+                n_rounds=4,
+            )
+            rec = runner.run()
+            evs = read_events(out / "ledger.jsonl")
+            self.assertEqual(sum(1 for e in evs if e.charged), 8)
+            self.assertEqual([e.seq for e in evs], list(range(len(evs))))
+            RunRecord.load(out / "manifest.json").validate()
+            cfg = json.loads((out / "run_config.json").read_text(encoding="utf-8"))
+            self.assertEqual(cfg["policy"]["type"], "ppo_latent")
+            self.assertEqual(cfg["n_rounds"], 4)
 
 
 if __name__ == "__main__":

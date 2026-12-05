@@ -28,7 +28,7 @@ from molbo.contracts import sha256_text
 from molbo.wp2.data import load_endpoint
 
 from .budget import ChargePolicy
-from .policy import RandomLatentPolicy
+from .policy import PPOLatentPolicy, RandomLatentPolicy
 from .runner import OnlineRunner
 
 
@@ -94,6 +94,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rounds", type=int, default=5)
     p.add_argument("--out", default="runs_online/A_ppo_smoke")
     p.add_argument("--n-rounds", type=int, default=None, help="声明轮数；给定时 quota=budget//n_rounds")
+    p.add_argument("--policy", default="random", choices=("random", "ppo"), help="random 或 ppo")
+    p.add_argument("--latent-dim", type=int, default=2)
     p.add_argument("--resume", action="store_true", help="不清理已有输出，验证断点恢复")
     return p
 
@@ -112,7 +114,9 @@ def main(argv=None) -> int:
     runner = OnlineRunner(
         FixedPoolBackbone(smiles),
         QEDOracle(),
-        RandomLatentPolicy(latent_dim=2),
+        (RandomLatentPolicy(latent_dim=args.latent_dim)
+         if args.policy == "random"
+         else PPOLatentPolicy(latent_dim=args.latent_dim, seed=args.seed, epochs=2)),
         out,
         run_id=f"A_ppo_smoke_qed_s{args.seed}_b{args.budget}",
         oracle_name="qed",
