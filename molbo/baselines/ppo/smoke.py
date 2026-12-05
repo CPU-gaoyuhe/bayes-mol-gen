@@ -29,6 +29,7 @@ from molbo.wp2.data import load_endpoint
 
 from .budget import ChargePolicy
 from .policy import PPOLatentPolicy, RandomLatentPolicy
+from .vae_backbone import StubVAE, VAEBackbone, load_backbone
 from .runner import OnlineRunner
 
 
@@ -96,6 +97,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--n-rounds", type=int, default=None, help="声明轮数；给定时 quota=budget//n_rounds")
     p.add_argument("--policy", default="random", choices=("random", "ppo"), help="random 或 ppo")
     p.add_argument("--latent-dim", type=int, default=2)
+    p.add_argument(
+        "--backbone",
+        default="pool",
+        choices=("pool", "stub-vae", "vae"),
+        help="pool=TDC 分子替身；stub-vae=假 VAE 测适配层；vae=组长正式 VAE（需 --ckpt）",
+    )
+    p.add_argument("--ckpt", default=None, help="--backbone vae 时的 checkpoint 路径")
     p.add_argument("--resume", action="store_true", help="不清理已有输出，验证断点恢复")
     return p
 
@@ -111,8 +119,18 @@ def main(argv=None) -> int:
     smiles = [m.smiles for m in molecules if m.valid_structure]
     print(f"[候选] 来自 {args.endpoint} 的 {len(smiles)} 条真实结构")
 
+    if args.backbone == "pool":
+        backbone = FixedPoolBackbone(smiles)
+    elif args.backbone == "stub-vae":
+        backbone = VAEBackbone(StubVAE(smiles, latent_dim=args.latent_dim))
+    else:
+        if not args.ckpt:
+            print("--backbone vae 需要 --ckpt", file=sys.stderr)
+            return 2
+        backbone = load_backbone(args.ckpt, latent_dim=args.latent_dim)
+
     runner = OnlineRunner(
-        FixedPoolBackbone(smiles),
+        backbone,
         QEDOracle(),
         (RandomLatentPolicy(latent_dim=args.latent_dim)
          if args.policy == "random"

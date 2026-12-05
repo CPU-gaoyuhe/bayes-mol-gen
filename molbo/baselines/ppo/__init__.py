@@ -6,6 +6,7 @@ budget    预算账本（append-only JSONL，可逐笔复算、可断点恢复�
 scoring   Oracle 的记账包装（去重 / 有效性 / 缓存 / 失败兜底）
 policy    潜空间策略；随机策略现在可用，PPO 需要 torch
 controls  在线对照选点器（Random / LSBO-EI / UCB / VP-EI）
+vae_backbone  组长的 VAE → contracts.Backbone 适配器
 runner    在线循环，产出 RunRecord
 
 先用 ``RandomLatentPolicy`` + ``OnlineRunner`` 把机制跑通，
@@ -32,6 +33,7 @@ from .controls import (
     make_online_selector,
 )
 from .policy import LatentPolicy, PPOLatentPolicy, RandomLatentPolicy
+from .vae_backbone import StubVAE, VAEBackbone, load_backbone
 from .runner import OnlineRunner, RoundStats
 from .scoring import AccountingScorer, BatchOracle, rdkit_key
 
@@ -57,4 +59,7 @@ __all__ = [
     "RandomSelector",
     "make_online_selector",
     "load_lambda",
+    "VAEBackbone",
+    "StubVAE",
+    "load_backbone",
 ]
