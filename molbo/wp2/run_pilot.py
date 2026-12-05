@@ -30,6 +30,7 @@ import numpy as np
 from molbo.contracts import RunRecord, sha256_text
 
 from .data import ENDPOINTS, fingerprint, load_endpoint, tanimoto_to_train
+from .betas import select_beta
 from .metrics import hit_vector, summarize
 from .selectors import calibrated_ucb, mu_top, random_order, random_select, ucb
 from .splits import DEFAULT_K_GRID, load_split, make_pilot_split, validate_split
@@ -80,7 +81,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pilot-seed", type=int, default=0)
     p.add_argument("--seed", type=int, default=0, help="预跑 seed（0–4）")
     p.add_argument("--k", type=int, nargs="+", default=[10, 25, 50, 100])
-    p.add_argument("--beta", type=float, default=1.0)
+    p.add_argument(
+        "--beta",
+        type=float,
+        default=None,
+        help="不给则在校准集上按 AURC 选（组长裁定），选定后冻结",
+    )
     p.add_argument("--alpha", type=float, default=0.1, help="conformal 目标误差率")
     p.add_argument("--members", type=int, default=5)
     p.add_argument("--hit-threshold", type=float, default=None, help="回归端点的命中阈值")
@@ -168,6 +174,34 @@ def main(argv=None) -> int:
         cal_info = {"kind": "conformal", "alpha": args.alpha, "factor": conformal.factor}
         print(f"[校准] split-conformal alpha={args.alpha} 因子={conformal.factor:.4f}")
 
+    # β 只能在校准集上选，所以这里要的是「把同一套校准量作用到 calib 自身」的结果，
+    # 不能用上面那份 test 侧的 mu/sigma（长度不同，而且会变成看测试集调参）。
+    if task == "classification":
+        mu_cb_cal = iso.apply(fit_ca.mu)
+        sigma_cb_cal = IsotonicCalibrator.bernoulli_sigma(mu_cb_cal)
+    else:
+        mu_cb_cal = fit_ca.mu
+        sigma_cb_cal = conformal.apply(fit_ca.sigma)
+
+    # ---- β：只在校准集上选，选定后冻结（组长 §2.2）----
+    hits_ca = hit_vector(
+        yca,
+        task,
+        threshold=args.hit_threshold,
+        direction=args.hit_direction,
+        positive=meta.get("positive", 1),
+    )
+    beta_info = select_beta(mu_cb_cal, sigma_cb_cal, hits_ca)
+    beta = float(beta_info["beta"]) if args.beta is None else float(args.beta)
+    if args.beta is not None:
+        beta_info = {**beta_info, "beta": beta, "on": "manual_override"}
+    print(
+        f"[β] 选定 {beta}（来源 {beta_info['on']}，"
+        f"calib AURC 极差 {beta_info['spread']:.4f}"
+        + ("，噪声区→取 1.0" if beta_info["insensitive"] else "")
+        + "）"
+    )
+
     novelty = 1.0 - tanimoto_to_train(Xte.astype(np.uint8), Xtr.astype(np.uint8))
     print(f"[距离基线] test 到 train 最大相似度均值 {1 - novelty.mean():.3f}")
 
@@ -179,7 +213,8 @@ def main(argv=None) -> int:
         "split": split_desc,
         "split_indices": {p: len(split[p]) for p in ("train", "calib", "test")},
         "k": args.k,
-        "beta": args.beta,
+        "beta": beta,
+        "beta_selection": beta_info,
         "alpha": args.alpha,
         "members": args.members,
         "seed": args.seed,
@@ -204,10 +239,10 @@ def main(argv=None) -> int:
         elif name == "mu_top":
             selector_orders[name] = mu_top(fit_te.mu, fit_te.sigma, len(hits))
         elif name == "ucb":
-            selector_orders[name] = ucb(fit_te.mu, fit_te.sigma, len(hits), beta=args.beta)
+            selector_orders[name] = ucb(fit_te.mu, fit_te.sigma, len(hits), beta=beta)
         else:
             selector_orders[name] = calibrated_ucb(
-                mu_cal, sigma_cal, len(hits), beta=args.beta
+                mu_cal, sigma_cal, len(hits), beta=beta
             )
     rows: List[dict] = []
     note = (
@@ -239,7 +274,8 @@ def main(argv=None) -> int:
                 "n_positives": summary["n_positives"],
                 "n_evaluable": summary["n_evaluable"],
                 "split": split_desc,
-                "beta": args.beta,
+                "beta": beta,
+                "beta_selection": beta_info,
                 "alpha": args.alpha,
                 "calibration": cal_info,
             }
@@ -272,6 +308,9 @@ def main(argv=None) -> int:
                     "task": task,
                     "uq_available": avail,
                     "pool_fingerprint_scheme": "split_v1",
+                    "beta_selected": beta_info["beta"],
+                    "beta_selected_on": beta_info["on"],
+                    "beta_insensitive": beta_info["insensitive"],
                     "endpoint": args.endpoint,
                 },
             )

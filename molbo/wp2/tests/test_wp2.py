@@ -16,6 +16,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from molbo.wp2.betas import NOISE_THRESHOLD, select_beta  # noqa: E402
 from molbo.wp2.data import Molecule  # noqa: E402
 from molbo.wp2.metrics import (  # noqa: E402
     aurc,
@@ -193,6 +194,38 @@ class TestSplitValidation(unittest.TestCase):
         split = make_pilot_split(self.mols, seed=0)
         merged = sorted(split["train"] + split["calib"] + split["test"])
         self.assertEqual(merged, list(range(10)))
+
+
+
+class TestBetaSelection(unittest.TestCase):
+    def test_picks_argmin_when_betas_separate(self):
+        """β=0.5/1.0 把非命中排前面，β=2.0 才把命中顶上来。"""
+        mu = np.array([0.2, 0.0, 0.0, 0.0])
+        sigma = np.array([0.0, 0.15, 0.15, 0.15])
+        hits = np.array([0, 1, 1, 1], dtype=np.int8)
+        info = select_beta(mu, sigma, hits)
+        self.assertEqual(info["beta"], 2.0)
+        self.assertFalse(info["insensitive"])
+        self.assertEqual(info["on"], "calib")
+        self.assertGreater(info["spread"], NOISE_THRESHOLD)
+
+    def test_noise_region_falls_back_to_one(self):
+        """三档排序完全相同 → 极差 0 → 取中性值 1.0 并标不敏感。"""
+        mu = np.array([0.3, 0.2, 0.1])
+        sigma = np.zeros(3)
+        hits = np.array([0, 1, 1], dtype=np.int8)
+        info = select_beta(mu, sigma, hits)
+        self.assertEqual(info["beta"], 1.0)
+        self.assertTrue(info["insensitive"])
+        self.assertLess(info["spread"], NOISE_THRESHOLD)
+
+    def test_rejects_mismatched_shapes(self):
+        with self.assertRaises(ValueError):
+            select_beta(np.zeros(3), np.zeros(2), np.zeros(3))
+
+    def test_rejects_empty(self):
+        with self.assertRaises(ValueError):
+            select_beta(np.zeros(0), np.zeros(0), np.zeros(0))
 
 
 class TestConformal(unittest.TestCase):
