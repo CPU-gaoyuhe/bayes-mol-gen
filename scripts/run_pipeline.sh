@@ -68,7 +68,7 @@ tune_one() {
   local tag=$1 m=$2 s=$3 extra=$4
   $PY scripts/run_matrix.py run --method "$m" --oracle jnk3 --seed "$s" \
       --pool "$POOL_J" --max-budget 500 --tag "$tag" --budgets 100 500 $extra 2>&1 \
-    | tr -d '\000' | grep -aE "^\[" | sed "s/^/[$tag/s$s] /"
+    | tr -d '\000' | grep -aE "^\[" | sed "s|^|[$tag/s$s] |"
 }
 export -f tune_one; export PY POOL_J
 for s in 0 1 2 3 4; do echo "lam000 ei $s ---"; done > "$LOG_DIR/.tune.list"
@@ -79,7 +79,7 @@ printf '%s\n' "lam010 vp_ei 0 --lam 0.1" "lam010 vp_ei 1 --lam 0.1" "lam010 vp_e
   "lam100 vp_ei 0 --lam 1.0" "lam100 vp_ei 1 --lam 1.0" "lam100 vp_ei 2 --lam 1.0" \
   "lam100 vp_ei 3 --lam 1.0" "lam100 vp_ei 4 --lam 1.0" \
   "lam000 ei 0 " "lam000 ei 1 " "lam000 ei 2 " "lam000 ei 3 " "lam000 ei 4 " \
-  | xargs -d '\n' -P 5 -I{} bash -c 'tune_one {}' 2>&1 | tee -a "$LOG"
+  | xargs -d '\n' -P 5 -I{} bash -c 'read -r t m s e <<< "{}"; tune_one "$t" "$m" "$s" "$e"' 2>&1 | tee -a "$LOG"
 
 $PY scripts/select_lambda.py 2>&1 | tee -a "$LOG" || die "λ 选择失败"
 [ -f configs/vp_ei_lambda.json ] || die "configs/vp_ei_lambda.json 未生成"

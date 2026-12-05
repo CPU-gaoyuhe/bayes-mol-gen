@@ -38,7 +38,7 @@ run_one() {
       --method "$m" --oracle "$o" --seed "$s" \
       --pool "runs/_pools50k/pool50k_$o.parquet/${o}_s0.parquet" \
       --max-budget 1000 --tag m1 $extra 2>&1 \
-    | tr -d '\000' | grep -avE "^w s l" | grep -aE "^\[|wall=|best=" | sed "s/^/[$m/$o/s$s] /"
+    | tr -d '\000' | grep -avE "^w s l" | grep -aE "^\[|wall=|best=" | sed "s|^|[$m/$o/s$s] |"
 }
 export -f run_one
 export PY LAM
