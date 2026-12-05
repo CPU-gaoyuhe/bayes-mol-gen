@@ -118,11 +118,16 @@ def summarize(hits: np.ndarray, order: np.ndarray, ks: Sequence[int]) -> Dict[st
             rows[int(k)] = {"k": int(k), "skipped": "K 超过可评价分子数", "n_evaluable": int(n)}
             continue
         rows[int(k)] = evaluate_at_k(hits, order, int(k))
+    # 随机排序的期望风险—覆盖 AUC = 1 - 基线阳性率（不是基线阳性率本身）。
+    # 组长 2026-12-05 修正：原实现把 aurc_random 写成 hits.mean()，
+    # 导致读者用 ``aurc - aurc_random`` 手算出的数与 ``excess_aurc`` 对不上。
+    base = float(hits.mean()) if n else math.nan
+    aurc_random = (1.0 - base) if n else math.nan
     return {
         "at_k": rows,
         "aurc": aurc(hits, order),
-        "aurc_random": float(hits.mean()) if n else math.nan,
-        "excess_aurc": aurc(hits, order) - (1.0 - float(hits.mean()) if n else math.nan),
+        "aurc_random": aurc_random,
+        "excess_aurc": aurc(hits, order) - aurc_random,
         "n_positives": int(hits.sum()),
         "n_evaluable": int(n),
         "base_rate": float(hits.mean()) if n else math.nan,

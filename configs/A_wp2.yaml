@@ -20,11 +20,12 @@ endpoints:
     positive: 1
 
 split:
-  # 正式划分只能由组长给，路径见组长答复 §2.2
-  caco2_wang: data/splits/caco2_scaffold.json
-  bbb_martins: data/splits/bbb_scaffold.json
-  herg: data/splits/herg_scaffold.json
-  index_base: null      # null = 自动检测（0 起 / 1 起）
+  # 正式划分只能由组长给。实际文件在 configs/splits/，不是 data/splits/。
+  # 端点名与文件名一致：caco2_wang / bbb_martins / herg。
+  caco2_wang: configs/splits/caco2_wang.json
+  bbb_martins: configs/splits/bbb_martins.json
+  herg: configs/splits/herg.json
+  index_base: 0         # 组长已冻结为 0 起；不要用自动检测（1 起会被静默换算）
   forbid_cross_partition_inchikey: true
 
 uq:
@@ -48,5 +49,8 @@ budget:
   unit: labelled_molecules
 
 output:
-  runs: runs/
-  incoming: runs_incoming/A/
+  # 铁律（组长 v1 §0）：WP2 永远不写 runs/。runs/ 只放池化 run，
+  # 混进去会被 load_runs() 当成池化实验参与配对检验。
+  # 落 runs_incoming/A/ 是传输暂存区，组长校验后拷进 runs_online/。
+  runs_incoming: runs_incoming/A/
+  forbid_write_to: [runs/]

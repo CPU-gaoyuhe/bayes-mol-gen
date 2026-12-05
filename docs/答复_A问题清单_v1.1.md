@@ -71,11 +71,13 @@ v1 说「直接用 TDC 自带 train/valid/test 索引」。**改掉**，原因�
 
 **K 可评价性（test 内扣除 conflict 行）**：
 
-| 端点 | test | 可评价 | K=10 | K=25 | K=50 | K=100 |
-|---|---:|---:|---|---|---|---|
-| bbb_martins | 408 | 386 | OK | OK | OK | OK |
-| caco2_wang | 182 | 160 | OK | OK | OK | OK |
-| herg | 131 | 125 | OK | OK | OK | OK |
+| 端点 | test | conflict∩test | 可评价 | K=10 | K=25 | K=50 | K=100 |
+|---|---:|---:|---:|---|---|---|---|
+| bbb_martins | 408 | 3 | **405** | OK | OK | OK | OK |
+| caco2_wang | 182 | 10 | **172** | OK | OK | OK | OK |
+| herg | 131 | 0 | **131** | OK | OK | OK | OK |
+
+> **2026-12-05 更正**：本表上一版写的是 386 / 160 / 125，错在把**全部** conflict 行都从 test 里扣掉了。`conflict_rows` 是散布在三个分区里的，只有落在 test 的那部分才降低可评价数：bbb 3 行、caco2 10 行、herg 0 行。全表 conflict 计数 22 / 22 / 6 本身没错，错的是把它当成了 test 内的扣除量。实测复核见 `molbo/wp2/splits.py::load_conflict_rows` + 下方命令。
 
 四档 K 全部可填满，#6 的「保留单元格标 N」这条这次用不上 —— 但仍保留规则，将来换划分时可能触发。
 

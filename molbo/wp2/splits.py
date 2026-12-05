@@ -112,16 +112,49 @@ def _as_index(entry) -> Tuple[int, str]:
 
 
 def load_split(path: str | Path) -> Dict[str, List]:
+    """读组长的 ``scaffold_split/v1`` 划分文件。
+
+    支持两种布局（组长 2026-12-05 发布的正式文件用第一种）：
+
+    1. ``{"partitions": {"train": [0, 2, ...], "calib": [...], "test": [...]}, ...}``
+       —— ``configs/splits/<endpoint>.json`` 的实际形态，条目是裸 int；
+    2. ``{"train": [...], ...}`` —— 早期草案形态，条目可以是
+       ``{"idx": .., "inchikey": ..}`` 字典。
+
+    两种都归一化成 ``{train|calib|test: [条目, ...]}``，条目原样保留，
+    由 :func:`_as_index` 统一取下标。
+    """
     raw = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(raw, dict):
         raise ValueError("划分文件顶层必须是对象")
+    # 组长正式 schema：分区嵌在 ``partitions`` 下
+    src = raw["partitions"] if isinstance(raw.get("partitions"), dict) else raw
     out: Dict[str, List] = {}
     for part in PARTITIONS:
-        if part not in raw:
-            raise KeyError(f"划分缺少分区 {part!r}，实际键 {sorted(raw)}")
-        if not isinstance(raw[part], list):
+        if part not in src:
+            raise KeyError(
+                f"划分缺少分区 {part!r}；顶层键 {sorted(raw)}，"
+                f"{'partitions 内' if src is not raw else '分区'}键 {sorted(src)}"
+            )
+        if not isinstance(src[part], list):
             raise ValueError(f"{part} 必须是列表")
-        out[part] = raw[part]
+        out[part] = src[part]
+    return out
+
+
+def load_conflict_rows(path: str | Path) -> List[int]:
+    """读组长划分里登记的"同键异值"行（不计入任何指标）。
+
+    正式 schema 的 ``conflict_rows`` 是**行下标**列表（0 起），
+    与 :func:`_as_index` 取到的下标同基准。
+    """
+    raw = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    rows = raw.get("conflict_rows", [])
+    base = int(raw.get("indices_base", 0) or 0)
+    out: List[int] = []
+    for entry in rows:
+        idx, _ = _as_index(entry)
+        out.append(idx - (1 if base == 1 else 0))
     return out
 
 
