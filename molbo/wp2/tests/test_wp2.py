@@ -334,5 +334,51 @@ class TestConflictExclusion(unittest.TestCase):
         self.assertEqual([m.row0 for m in _subset(mols, [0, 1, 2])], [0])
 
 
+class TestTieBreakRuleA7(unittest.TestCase):
+    """预注册 Amendment A7：平局必须由 tie_seed 决定，不得退化成数据集行号。
+
+    背景：isotonic 校准后 bbb test 405 个分子只剩 21 个不同取值、最大同分块 92 个，
+    旧实现 tie_seed=None 时按原始行号稳定排序，等于把数据集行序变成决策变量。
+    """
+
+    def setUp(self) -> None:
+        # 构造一个极端同分场景：10 个候选里 8 个同分，只看前 3
+        self.mu = np.array([0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.1, 0.2])
+        self.sigma = np.full(10, 0.01)
+
+    def test_tie_seed_changes_order_within_tie_block(self):
+        """不同的 tie_seed 必须给出不同的前 3（否则平局仍由行号决定）。"""
+        orders = {
+            tuple(mu_top(self.mu, self.sigma, 3, tie_seed=s).tolist())
+            for s in range(20)
+        }
+        self.assertGreater(
+            len(orders), 1, "20 个不同 tie_seed 只产生一种同分排序 —— 平局仍由行号决定"
+        )
+
+    def test_tie_seed_is_reproducible(self):
+        """同一个 tie_seed 必须逐位可复现。"""
+        a = mu_top(self.mu, self.sigma, 3, tie_seed=1234)
+        b = mu_top(self.mu, self.sigma, 3, tie_seed=1234)
+        self.assertTrue(np.array_equal(a, b))
+
+    def test_all_three_selectors_accept_tie_seed(self):
+        """三个选点器都要接受该参数（A7 要求统一，不只 calibrated_ucb）。"""
+        for fn, kw in (
+            (mu_top, {}),
+            (ucb, {"beta": 0.5}),
+            (calibrated_ucb, {"beta": 0.5}),
+        ):
+            a = fn(self.mu, self.sigma, 3, tie_seed=7, **kw)
+            b = fn(self.mu, self.sigma, 3, tie_seed=7, **kw)
+            self.assertTrue(np.array_equal(a, b), f"{fn.__name__} 不可复现")
+            self.assertEqual(len(a), 3)
+
+    def test_tie_seed_none_keeps_stable_row_order(self):
+        """保留旧语义（tie_seed=None → 行号），供对照与追溯。"""
+        order = mu_top(self.mu, self.sigma, 3, tie_seed=None)
+        self.assertTrue(np.array_equal(order, np.array([0, 1, 2])))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
