@@ -1,0 +1,42 @@
+{
+  "run_id": "A_wp2_ucb_caco2_wang_s1004_b50",
+  "seat": "A",
+  "method": "wp2_ucb",
+  "oracle": "wp2:caco2_wang",
+  "budget": 50,
+  "seed": 1004,
+  "pool_sha256": "8fd28e039654adb99ffc98da7976ff14dc23815bec527c2bf8b24f09b61da55f",
+  "config_sha256": "b6b21c7c3620add36b334eeff658e3e291735b9dc8c6c0ace05f00125a1f3f08",
+  "git_commit": "a32a4eebc0e02d22eb35cd58c9734800b03233ea",
+  "ckpt_sha256": "",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "runs_incoming\\A\\caco2_formal_a7\\caco2_wang\\s1004\\A_wp2_ucb_caco2_wang_s1004_b50\\metrics.json",
+  "trace_path": "runs_incoming\\A\\caco2_formal_a7\\caco2_wang\\s1004\\A_wp2_ucb_caco2_wang_s1004_b50\\metrics.json",
+  "note": "WP2 正式（正式划分）；UQ 不可用：{'mc_dropout': '实现未完成（只有契约）', 'evidential': '实现未完成（只有契约）；分类口径待组长确认'}；WP2 为离线标注预算问题，budget 记为本轮的标注预算 K",
+  "extra": {
+    "strategy": "ucb",
+    "task": "regression",
+    "uq_available": {
+      "ensemble": null,
+      "conformal": null,
+      "distance": null,
+      "mc_dropout": "实现未完成（只有契约）",
+      "evidential": "实现未完成（只有契约）；分类口径待组长确认"
+    },
+    "pool_fingerprint_scheme": "split_v1",
+    "beta_selected": 0.5,
+    "beta_selected_on": "calib",
+    "beta_insensitive": false,
+    "endpoint": "caco2_wang",
+    "tie_policy": "seeded",
+    "protocol_revision": "A7",
+    "tie_seed": 1004
+  }
+}

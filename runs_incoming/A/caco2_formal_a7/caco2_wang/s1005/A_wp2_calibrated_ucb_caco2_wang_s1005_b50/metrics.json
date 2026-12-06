@@ -1,0 +1,53 @@
+{
+  "run_id": "A_wp2_calibrated_ucb_caco2_wang_s1005_b50",
+  "strategy": "calibrated_ucb",
+  "endpoint": "caco2_wang",
+  "oracle": "wp2:caco2_wang",
+  "task": "regression",
+  "hit_threshold": -5.0,
+  "hit_direction": "ge",
+  "seed": 1005,
+  "k": 50,
+  "cell": {
+    "k": 50,
+    "n_evaluable": 172,
+    "n_hits": 9,
+    "hit_rate": 0.18,
+    "enrichment_factor": 0.4241095890410959,
+    "cost_per_hit": 5.555555555555555,
+    "precision_at_k": 0.18,
+    "recall_at_k": 0.1232876712328767,
+    "zero_hit": 0
+  },
+  "aurc": 0.6428252393019636,
+  "aurc_random": 0.5755813953488372,
+  "excess_aurc": 0.06724384395312633,
+  "base_rate": 0.42441860465116277,
+  "ef_ceiling": 2.356164383561644,
+  "n_positives": 73,
+  "n_evaluable": 172,
+  "n_conflict_rows": 22,
+  "n_conflict_train": 12,
+  "n_conflict_test": 10,
+  "n_conflict_calib": 0,
+  "split": "configs\\splits\\caco2_wang.json",
+  "beta": 0.5,
+  "beta_selection": {
+    "beta": 0.5,
+    "on": "calib",
+    "insensitive": false,
+    "spread": 0.12567271521358467,
+    "best_on_calib": 0.5,
+    "aurc_by_beta": {
+      "0.5": 0.22137351335211955,
+      "1.0": 0.2801938797603083,
+      "2.0": 0.3470462285657042
+    }
+  },
+  "alpha": 0.1,
+  "calibration": {
+    "kind": "conformal",
+    "alpha": 0.1,
+    "factor": 6.186017422881317
+  }
+}
