@@ -24,6 +24,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,16 +47,30 @@ def _load(run_dir: Path):
     return man, met
 
 
-_RID = __import__("re").compile(
-    r"^A_(?:ctrl|ppo)_(?P<oracle>[a-z0-9]+)_(?P<method>random|ei|ucb|ucb_online|vp_ei|ppo|"
-    r"calibrated_ucb|mu_top)_s(?P<seed>\d+)_b(?P<budget>\d+)"
+# A 席的 run_id 有四种形态，字段顺序不同，分开匹配最清楚：
+#   A_ppo_<oracle>_s<seed>_b<budget>                  → "ppo"
+#   A_rand<σ>_<oracle>_s<seed>_b<budget>              → "rand<σ>"
+#   A_ctrl_<oracle>_<method>_s<seed>_b<budget>        → <method>
+#   A_wp2_<method>_<endpoint>_s<seed>_b<budget>       → <method>（metrics 里本来就有，一般用不到）
+_PPO = re.compile(r"^A_ppo_(?P<oracle>[a-z0-9]+)_s(?P<seed>\d+)_b(?P<budget>\d+)")
+_RAND = re.compile(r"^A_rand(?P<std>[\d.]*)_(?P<oracle>[a-z0-9]+)_s(?P<seed>\d+)_b(?P<budget>\d+)")
+_CTRL = re.compile(
+    r"^A_ctrl_(?P<oracle>[a-z0-9]+)_(?P<method>random|ei|ucb|vp_ei)_s(?P<seed>\d+)_b(?P<budget>\d+)"
 )
 
 
 def _method_from_run_id(run_id: str) -> str | None:
     """在线/PPO 的 metrics 里没有 ``strategy``，从 run_id 反推。"""
-    m = _RID.match(run_id or "")
-    return m.group("method") if m else None
+    rid = run_id or ""
+    if _PPO.match(rid):
+        return "ppo"
+    m = _RAND.match(rid)
+    if m:
+        return "rand" + (m.group("std") or "")
+    m = _CTRL.match(rid)
+    if m:
+        return m.group("method")
+    return None
 
 
 def flatten(man: dict, met: dict) -> dict:

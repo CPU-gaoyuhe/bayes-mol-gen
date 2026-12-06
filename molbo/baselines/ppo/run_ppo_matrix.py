@@ -127,6 +127,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--epochs", type=int, default=2)
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--std-init", type=float, default=1.0)
+    p.add_argument("--rand-std", type=float, default=1.0,
+                   help="--policy random 时的采样标准差（用于匹配 PPO 训练后的 sigma）")
     p.add_argument("--policy", default="ppo", choices=("ppo", "random"),
                    help="random = 同机制随机基线（同 runner、同 n_candidates、无选点器）")
     p.add_argument("--dry-run", action="store_true")
@@ -153,7 +155,7 @@ def plan(a) -> list[dict]:
     for seed in seeds:
         for budget in budgets:
             for orc in oracles:
-                kind = "ppo" if a.policy == "ppo" else "rand"
+                kind = "ppo" if a.policy == "ppo" else f"rand{a.rand_std:g}"
                 tag = f"A_{kind}_{orc}_s{seed}_b{budget}"
                 cells.append({
                     "oracle": orc, "seed": int(seed), "budget": int(budget),
@@ -188,7 +190,7 @@ def run_cell(cell: dict, a) -> int:
             lr=a.lr, std_init=a.std_init,
         )
         if a.policy == "ppo"
-        else RandomLatentPolicy(latent_dim=cell["latent_dim"])
+        else RandomLatentPolicy(latent_dim=cell["latent_dim"], std=a.rand_std)
     )
     runner = OnlineRunner(
         backbone, oracle, policy, cell["out"],
