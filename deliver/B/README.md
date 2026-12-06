@@ -41,3 +41,5 @@ export GEN_PYTHON="$PWD/.envs/bys-e3/bin/python"
 export BO_PYTHON="$PWD/.envs/gfn-tdc041/bin/python"
 bash molbo/gen/bfn/run_all.sh
 ```
+
+环境核验见 [E3 工作站逐行评分及复算说明](environment/README.md)。
