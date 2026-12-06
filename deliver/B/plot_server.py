@@ -27,7 +27,7 @@ def save(fig, name):
 
 def scores(server):
     baseline = {(r["oracle"], r["seed"]): float(r["best_ei"])
-                for r in read("paired.csv") if int(r["budget"]) == 1000}
+                for r in read("chembfn/paired.csv") if int(r["budget"]) == 1000}
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.6))
     fig.subplots_adjust(top=.70, bottom=.17, left=.10, right=.99, wspace=.30)
     fig.text(.03, .95, "Best predicted activity at 1,000 oracle calls", fontsize=18, weight="bold")
@@ -54,7 +54,7 @@ def scores(server):
 
 
 def validity(server):
-    chem = {r["model"]: r for r in read("chembfn_server.csv")}
+    chem = {r["model"]: r for r in read("chembfn/chembfn_server.csv")}
     fig, (a,b) = plt.subplots(1,2,figsize=(9.6,4.1),gridspec_kw={"width_ratios":[1,1.2]})
     fig.subplots_adjust(top=.70, bottom=.20, left=.10, right=.98, wspace=.48)
     fig.text(.03,.95,"Validity and uniqueness after sampling",fontsize=18,weight="bold")
@@ -84,7 +84,7 @@ def validity(server):
 
 
 if __name__ == "__main__":
-    rows=read("gflownet_server.csv")
+    rows=read("gflownet/gflownet_server.csv")
     assert len(rows)==6 and all(int(r["calls"])==int(r["budget"])==1000 for r in rows)
     scores(rows)
     validity(rows)
