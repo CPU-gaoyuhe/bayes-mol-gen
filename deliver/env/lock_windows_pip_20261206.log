@@ -1,0 +1,244 @@
+=== 鐜 ===
+Python 3.12.14 (main, Sep  1 2026, 14:17:39) [MSC v.1944 64 bit (AMD64)]
+pip 26.3 from C:\Users\LSH\Desktop\计算生物学分组\bayes-mol-gen\.venv\Lib\site-packages\pip (python 3.12)
+
+=== 鍛戒护 ===
+python -m pip install --dry-run --no-cache-dir --disable-pip-version-check -r requirements.base.lock -i https://mirror.nju.edu.cn/pypi/web/simple
+
+Looking in indexes: https://mirror.nju.edu.cn/pypi/web/simple
+Ignoring cuda-bindings: markers 'sys_platform != "win32"' don't match your environment
+Ignoring cuda-pathfinder: markers 'sys_platform != "win32"' don't match your environment
+Ignoring cuda-toolkit: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cublas: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cuda-cccl: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cuda-cupti: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cuda-nvrtc: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cuda-runtime: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cudnn-cu13: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cufft: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cufile: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cusolver: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cusparse: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-cusparselt-cu13: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-nccl-cu13: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-nvjitlink: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-nvshmem-cu13: markers 'sys_platform != "win32"' don't match your environment
+Ignoring nvidia-nvtx: markers 'sys_platform != "win32"' don't match your environment
+Ignoring triton: markers 'sys_platform != "win32"' don't match your environment
+Requirement already satisfied: accelerate==0.33.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 10)) (0.33.0)
+Requirement already satisfied: aiobotocore==2.26.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 11)) (2.26.0)
+Requirement already satisfied: aiohappyeyeballs==2.7.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 12)) (2.7.1)
+Requirement already satisfied: aiohttp==3.14.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 13)) (3.14.5)
+Requirement already satisfied: aioitertools==0.13.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 14)) (0.13.0)
+Requirement already satisfied: aiosignal==1.4.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 15)) (1.4.0)
+Requirement already satisfied: anndata==0.12.19 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 16)) (0.12.19)
+Requirement already satisfied: annotated-doc==0.0.7 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 17)) (0.0.7)
+Requirement already satisfied: annotated-types==0.8.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 18)) (0.8.0)
+Requirement already satisfied: anyio==4.16.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 19)) (4.16.0)
+Requirement already satisfied: appdirs==1.4.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 20)) (1.4.4)
+Requirement already satisfied: array-api-compat==1.16.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 21)) (1.16.0)
+Requirement already satisfied: asttokens==3.0.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 22)) (3.0.2)
+Requirement already satisfied: attrs==26.1.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 23)) (26.1.0)
+Requirement already satisfied: beautifulsoup4==4.15.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 24)) (4.15.0)
+Requirement already satisfied: biopython==1.88 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 25)) (1.88)
+Requirement already satisfied: biothings_client==0.5.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 26)) (0.5.1)
+Requirement already satisfied: blis==1.3.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 27)) (1.3.4)
+Requirement already satisfied: catalogue==2.0.10 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 28)) (2.0.10)
+Requirement already satisfied: cellxgene-census==1.15.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 29)) (1.15.0)
+Requirement already satisfied: certifi==2026.11.20 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 30)) (2026.11.20)
+Requirement already satisfied: charset-normalizer==3.5.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 31)) (3.5.3)
+Requirement already satisfied: ChatterBot==1.2.19 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 32)) (1.2.19)
+Requirement already satisfied: click==8.5.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 33)) (8.5.1)
+Requirement already satisfied: cloudpathlib==0.26.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 34)) (0.26.0)
+Requirement already satisfied: cloudpickle==3.1.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 35)) (3.1.3)
+Requirement already satisfied: comm==0.2.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 36)) (0.2.3)
+Requirement already satisfied: confection==1.3.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 37)) (1.3.4)
+Requirement already satisfied: contourpy==1.3.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 38)) (1.3.3)
+Requirement already satisfied: cycler==0.12.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 42)) (0.12.1)
+Requirement already satisfied: cymem==2.0.16 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 43)) (2.0.16)
+Requirement already satisfied: dataclasses==0.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 44)) (0.6)
+Requirement already satisfied: datasets==2.19.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 45)) (2.19.2)
+Requirement already satisfied: dill==0.3.8 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 46)) (0.3.8)
+Requirement already satisfied: donfig==0.8.1.post1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 47)) (0.8.1.post1)
+Requirement already satisfied: et_xmlfile==2.0.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 48)) (2.0.0)
+Requirement already satisfied: evaluate==0.4.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 49)) (0.4.2)
+Requirement already satisfied: executing==2.3.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 50)) (2.3.0)
+Requirement already satisfied: filelock==4.3.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 51)) (4.3.3)
+Requirement already satisfied: fonttools==4.69.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 52)) (4.69.1)
+Requirement already satisfied: formulaic==1.2.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 53)) (1.2.2)
+Requirement already satisfied: frozenlist==1.8.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 54)) (1.8.0)
+Requirement already satisfied: fsspec==2024.3.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 55)) (2024.3.1)
+Requirement already satisfied: fuzzywuzzy==0.18.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 56)) (0.18.0)
+Requirement already satisfied: gget==0.30.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 57)) (0.30.6)
+Requirement already satisfied: google-crc32c==1.9.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 58)) (1.9.1)
+Collecting google_speech==1.2.0 (from -r requirements.base.lock (line 59))
+  Downloading google_speech-1.2.0.tar.gz (17 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: greenlet==3.5.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 60)) (3.5.6)
+Requirement already satisfied: h11==0.16.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 61)) (0.16.0)
+Requirement already satisfied: h5py==3.16.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 62)) (3.16.0)
+Collecting hf-xet==1.8.0 (from -r requirements.base.lock (line 63))
+  Downloading hf_xet-1.8.0-cp38-abi3-win_amd64.whl.metadata (4.9 kB)
+Requirement already satisfied: httpcore==1.0.9 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 64)) (1.0.9)
+Requirement already satisfied: httpx==0.29.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 65)) (0.29.0)
+Requirement already satisfied: huggingface_hub==0.36.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 66)) (0.36.2)
+Requirement already satisfied: idna==3.21 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 67)) (3.21)
+Requirement already satisfied: iniconfig==2.3.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 68)) (2.3.1)
+Requirement already satisfied: interface_meta==2.0.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 69)) (2.0.1)
+Requirement already satisfied: ipython==9.19.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 70)) (9.19.1)
+Requirement already satisfied: ipython_pygments_lexers==1.2.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 71)) (1.2.0)
+Requirement already satisfied: ipywidgets==8.1.9 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 72)) (8.1.9)
+Requirement already satisfied: jedi==0.20.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 73)) (0.20.1)
+Requirement already satisfied: Jinja2==3.1.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 74)) (3.1.6)
+Requirement already satisfied: jmespath==1.1.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 75)) (1.1.0)
+Requirement already satisfied: joblib==1.6.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 76)) (1.6.0)
+Requirement already satisfied: jupyterlab_widgets==3.0.17 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 77)) (3.0.17)
+Requirement already satisfied: kiwisolver==1.5.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 78)) (1.5.1)
+Requirement already satisfied: legacy-api-wrap==1.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 79)) (1.5)
+Requirement already satisfied: llvmlite==0.50.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 80)) (0.50.0)
+Requirement already satisfied: lxml==6.2.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 81)) (6.2.1)
+Requirement already satisfied: markdown-it-py==4.3.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 82)) (4.3.0)
+Requirement already satisfied: MarkupSafe==3.0.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 83)) (3.0.4)
+Requirement already satisfied: mathparse==0.2.10 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 84)) (0.2.10)
+Requirement already satisfied: matplotlib-inline==0.2.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 85)) (0.2.2)
+Requirement already satisfied: matplotlib==3.11.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 86)) (3.11.2)
+Requirement already satisfied: mdurl==0.1.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 87)) (0.1.2)
+Requirement already satisfied: mpmath==1.3.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 88)) (1.3.0)
+Requirement already satisfied: multidict==6.9.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 89)) (6.9.1)
+Collecting multiprocess==0.70.16 (from -r requirements.base.lock (line 90))
+  Downloading multiprocess-0.70.16-py312-none-any.whl (146 kB)
+Requirement already satisfied: murmurhash==1.0.16 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 91)) (1.0.16)
+Requirement already satisfied: mygene==3.2.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 92)) (3.2.2)
+Requirement already satisfied: mysql-connector-python==26.10.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 93)) (26.10.0)
+Requirement already satisfied: narwhals==2.30.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 94)) (2.30.0)
+Requirement already satisfied: natsort==8.4.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 95)) (8.4.0)
+Requirement already satisfied: networkx==3.6.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 96)) (3.6.1)
+Requirement already satisfied: numba==0.68.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 97)) (0.68.1)
+Requirement already satisfied: numcodecs==0.16.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 98)) (0.16.6)
+Requirement already satisfied: numpy==1.26.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 99)) (1.26.4)
+Requirement already satisfied: openpyxl==3.1.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 115)) (3.1.5)
+Requirement already satisfied: packaging==26.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 116)) (26.4)
+Requirement already satisfied: pandas==2.3.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 117)) (2.3.3)
+Requirement already satisfied: parso==0.8.7 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 118)) (0.8.7)
+Requirement already satisfied: patsy==1.0.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 119)) (1.0.3)
+Requirement already satisfied: pexpect==4.9.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 120)) (4.9.0)
+Requirement already satisfied: pillow==13.0.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 121)) (13.0.0)
+Requirement already satisfied: pip==26.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 122)) (26.3)
+Requirement already satisfied: platformdirs==4.14.9 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 123)) (4.14.9)
+Requirement already satisfied: pluggy==1.7.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 124)) (1.7.0)
+Requirement already satisfied: preshed==3.0.16 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 125)) (3.0.16)
+Requirement already satisfied: prompt_toolkit==3.0.53 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 126)) (3.0.53)
+Requirement already satisfied: propcache==0.5.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 127)) (0.5.4)
+Collecting psutil==7.2.2 (from -r requirements.base.lock (line 128))
+  Downloading psutil-7.2.2-cp37-abi3-win_amd64.whl (137 kB)
+Requirement already satisfied: ptyprocess==0.7.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 129)) (0.7.0)
+Requirement already satisfied: pure_eval==0.2.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 130)) (0.2.4)
+Requirement already satisfied: pyarrow-hotfix==0.7 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 131)) (0.7)
+Requirement already satisfied: pyarrow==14.0.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 132)) (14.0.2)
+Requirement already satisfied: pydantic==2.14.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 133)) (2.14.4)
+Requirement already satisfied: pydantic_core==2.50.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 134)) (2.50.5)
+Requirement already satisfied: Pygments==2.21.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 135)) (2.21.0)
+Requirement already satisfied: pynndescent==0.8.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 136)) (0.8.0)
+Requirement already satisfied: pyparsing==3.3.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 137)) (3.3.3)
+Requirement already satisfied: pyserial==3.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 138)) (3.5)
+Collecting PyTDC==0.4.17 (from -r requirements.base.lock (line 139))
+  Downloading PyTDC-0.4.17.tar.gz (141 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: pytest==9.2.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 140)) (9.2.0)
+Requirement already satisfied: python-dateutil==2.9.0.post0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 141)) (2.9.0.post0)
+Requirement already satisfied: python-vlc==3.0.21203 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 142)) (3.0.21203)
+Requirement already satisfied: pytz==2026.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 143)) (2026.6)
+Requirement already satisfied: PyYAML==6.0.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 144)) (6.0.4)
+Requirement already satisfied: rdkit==2023.9.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 145)) (2023.9.6)
+Requirement already satisfied: regex==2026.12.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 146)) (2026.12.2)
+Requirement already satisfied: requests==2.34.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 147)) (2.34.2)
+Requirement already satisfied: rich==15.0.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 148)) (15.0.0)
+Requirement already satisfied: s3fs==2024.3.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 149)) (2024.3.1)
+Requirement already satisfied: s3transfer==0.19.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 150)) (0.19.3)
+Collecting safetensors==0.8.0 (from -r requirements.base.lock (line 151))
+  Downloading safetensors-0.8.0-cp310-abi3-win_amd64.whl (355 kB)
+Requirement already satisfied: scanpy==1.11.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 152)) (1.11.5)
+Requirement already satisfied: scikit-learn==1.9.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 153)) (1.9.1)
+Requirement already satisfied: scipy==1.17.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 154)) (1.17.1)
+Requirement already satisfied: scverse-misc==0.0.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 155)) (0.0.3)
+Requirement already satisfied: seaborn==0.13.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 156)) (0.13.2)
+Requirement already satisfied: session-info2==0.4.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 157)) (0.4.1)
+Requirement already satisfied: setuptools==80.10.2 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 158)) (80.10.2)
+Requirement already satisfied: shellingham==1.5.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 159)) (1.5.4)
+Requirement already satisfied: six==1.17.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 160)) (1.17.0)
+Requirement already satisfied: smart_open==10.0.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 161)) (10.0.3)
+Requirement already satisfied: somacore==1.0.11 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 162)) (1.0.11)
+Requirement already satisfied: soupsieve==4.1.4 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 163)) (4.1.4)
+Requirement already satisfied: spacy-legacy==3.0.12 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 164)) (3.0.12)
+Requirement already satisfied: spacy-loggers==1.0.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 165)) (1.0.5)
+Requirement already satisfied: spacy==3.8.18 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 166)) (3.8.18)
+Requirement already satisfied: SpeechRecognition==3.18.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 167)) (3.18.0)
+Requirement already satisfied: SQLAlchemy==2.0.59 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 168)) (2.0.59)
+Requirement already satisfied: srsly==2.5.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 169)) (2.5.6)
+Requirement already satisfied: stack-data==0.6.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 170)) (0.6.3)
+Requirement already satisfied: statsmodels==0.15.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 171)) (0.15.0)
+Requirement already satisfied: sympy==1.14.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 172)) (1.14.0)
+Requirement already satisfied: thinc==8.3.14 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 173)) (8.3.14)
+Requirement already satisfied: threadpoolctl==3.8.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 174)) (3.8.0)
+Requirement already satisfied: tiledb==0.29.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 175)) (0.29.1)
+Collecting tiledbsoma==1.11.4 (from -r requirements.base.lock (line 176))
+  Downloading tiledbsoma-1.11.4.tar.gz (419 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Collecting tokenizers==0.21.4 (from -r requirements.base.lock (line 177))
+  Downloading tokenizers-0.21.4-cp39-abi3-win_amd64.whl.metadata (6.9 kB)
+Requirement already satisfied: tqdm==4.70.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 178)) (4.70.1)
+Requirement already satisfied: traitlets==5.16.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 179)) (5.16.1)
+Requirement already satisfied: transformers==4.50.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 180)) (4.50.3)
+Requirement already satisfied: typer==0.29.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 182)) (0.29.3)
+Requirement already satisfied: typing-inspection==0.4.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 183)) (0.4.5)
+Requirement already satisfied: typing_extensions==4.16.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 184)) (4.16.0)
+Requirement already satisfied: tzdata==2026.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 185)) (2026.6)
+Requirement already satisfied: umap-learn==0.5.12 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 186)) (0.5.12)
+Requirement already satisfied: urllib3==2.8.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 187)) (2.8.0)
+Requirement already satisfied: wasabi==1.1.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 188)) (1.1.3)
+Requirement already satisfied: wcwidth==0.9.6 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 189)) (0.9.6)
+Requirement already satisfied: weasel==1.0.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 190)) (1.0.1)
+Collecting web_cache==1.1.0 (from -r requirements.base.lock (line 191))
+  Downloading web_cache-1.1.0.tar.gz (16 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: wheel==0.48.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 192)) (0.48.0)
+Requirement already satisfied: widgetsnbextension==4.0.16 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 193)) (4.0.16)
+Collecting wikipedia==1.4.0 (from -r requirements.base.lock (line 194))
+  Downloading wikipedia-1.4.0.tar.gz (27 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: wrapt==1.17.3 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 195)) (1.17.3)
+Requirement already satisfied: xxhash==4.1.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 196)) (4.1.0)
+Requirement already satisfied: yapf==0.43.0 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 197)) (0.43.0)
+Requirement already satisfied: yarl==1.25.1 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 198)) (1.25.1)
+Requirement already satisfied: zarr==3.1.5 in .\.venv\Lib\site-packages (from -r requirements.base.lock (line 199)) (3.1.5)
+Requirement already satisfied: torch>=1.10.0 in .\.venv\Lib\site-packages (from accelerate==0.33.0->-r requirements.base.lock (line 10)) (2.9.1+cu128)
+Requirement already satisfied: botocore<1.41.6,>=1.41.0 in .\.venv\Lib\site-packages (from aiobotocore==2.26.0->-r requirements.base.lock (line 11)) (1.41.5)
+Collecting colorama (from tqdm==4.70.1->-r requirements.base.lock (line 178))
+  Downloading colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+Would install PyTDC-0.4.17 colorama-0.4.6 google_speech-1.2.0 hf-xet-1.8.0 multiprocess-0.70.16 psutil-7.2.2 safetensors-0.8.0 tiledbsoma-1.11.4 tokenizers-0.21.4 web_cache-1.1.0 wikipedia-1.4.0
+[pip 閫�鍑虹爜 0]
