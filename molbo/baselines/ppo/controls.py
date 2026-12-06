@@ -76,6 +76,11 @@ class RandomSelector:
             if smi:
                 self._seen.add(smi)
 
+    def state_dict(self) -> dict:
+        """没有它会怎样：``run_config.json`` 的 ``selector`` 变成 null，
+        断点恢复时无法校验「上次用的到底是不是 random」，事后也认不出方法。"""
+        return {"kind": self.name, "method": "random", "n_seen": len(self._seen)}
+
     def select(self, candidates: Sequence[str], k: int) -> List[int]:
         # 与 ACQSelector 同一口径：排除已观测 + 批内去重。
         # 否则 Random-online 会反复抽到旧分子，实际预算消耗低于 BO 方法，
