@@ -1,0 +1,3 @@
+job_id,model,training_steps,draws,valid,unique_valid,upstream_valid,sampling_steps
+2580803,local_reference_recipe,27780,100,2,2,2,1000
+2580827,official_zinc15_40m,,100,93,93,93,1000

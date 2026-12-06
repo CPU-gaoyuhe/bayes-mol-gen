@@ -1,0 +1,19 @@
+{
+  "seed": 1001,
+  "sample_seed": 10001,
+  "draws": 1536,
+  "valid": 1460,
+  "unique": 1460,
+  "sequence_length": 96,
+  "sampling_steps": 100,
+  "batch": 32,
+  "device": "cuda",
+  "torch": "2.10.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "matmul_precision": "high",
+  "rdkit": "2025.09.6",
+  "cpu_threads": 1,
+  "checkpoint_sha256": "c1834426f6b3837e91091de5ad1c731c0c197804a04ab91b98a2e19a71c4e458",
+  "upstream_revision": "583dc00588cfebf40889974a63fc168ef2c9514a",
+  "pool_sha256": "9129eb7472e1b878044729361a5f5ad8f666330f8591a9548fc38ea6c8888908"
+}
