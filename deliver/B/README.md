@@ -14,6 +14,14 @@
 
 种子为 1000、1001、1002。ChemBFN + BO 每个种子抽取 1536 次，每次生成使用 100 个采样步，严格解码及去重后池大小依次为 1455、1460、1466。每个池的前 10 个观测由两种策略共享并计入预算。EI 使用半径 2 的 2048 位 Morgan 指纹和 Tanimoto 核高斯过程。20、50、100、200、500、1000 六个预算是同一条轨迹的前缀。这个本地固定池实验的规模小于原方案的 5 万池。
 
+### ChemBFN 池内的 BO 增益
+
+![ChemBFN 的 GP–EI 与随机选点的逐次比较](bo_vs_random.png)
+
+a、b 显示三个种子的平均历史最高分。c、d 显示每个种子内 GP–EI 减 Random 的最高分差，黑线为三个差值的中位数，正值表示 BO 领先。横轴为对数刻度，从共享的第 10 次初始观测开始。阶梯线保留实际发生分数变化的位置，各任务纵轴范围分别设置。[矢量 PDF](bo_vs_random.pdf) · [绘图数据](bo_random_changes.csv)
+
+### 与 GFlowNet 的同预算比较
+
 ![同预算下逐种子的最高预测分](server_best_scores.png)
 
 三种子平均最高分在 DRD2 上为 GFlowNet 0.6675、ChemBFN + BO 0.4229，在 JNK3 上为 0.3900、0.1433。该图比较完整搜索方法；单独的 BO 贡献由同池 EI 减随机计算，预算 1000 时分别为 +0.0282、+0.0433。三个种子的描述性统计供组内审核。
@@ -22,10 +30,11 @@
 
 ## 重算与入口
 
-在仓库根目录执行示例命令。重绘以上两图只依赖本目录 CSV、Python 和 Matplotlib。
+在仓库根目录执行示例命令。重绘图表使用本目录 CSV、Python、NumPy 和 Matplotlib。BO 图的 12 条曲线由最高分变化点无损重建，并逐一与六个预算档的终点和曲线均值差核对。
 
 ```bash
 python deliver/B/plot_server.py
+python deliver/B/plot_bo_random.py
 ```
 
 集群运行环境使用 [B_environment.yml](../../configs/B_environment.yml)。GFlowNet 适配源码与 MIT 许可放在 [vendor/GFNOrg](../../molbo/gen/gflownet/vendor/GFNOrg)。ChemBFN 从作者仓库固定版本加载，预训练权重的发布版本和完整 SHA-256 写在 [阳性对照脚本](../../molbo/gen/bfn/positive_control.sh) 及 [比较配置](comparison.json) 中。
