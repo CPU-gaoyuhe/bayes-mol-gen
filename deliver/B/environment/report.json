@@ -1,0 +1,62 @@
+{
+  "env_id": "E3",
+  "scope": "B workstation scoring; CPU",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "python": "3.11.9",
+  "interpreter": "python.exe",
+  "versions": {
+    "PyTDC": "0.4.1",
+    "scikit-learn": "1.2.2",
+    "numpy": "1.26.4",
+    "scipy": "1.17.1",
+    "rdkit": "2025.9.6"
+  },
+  "torch": "2.5.1+cpu",
+  "torch_cuda": null,
+  "gpu_and_driver": "NVIDIA GeForce RTX 3050 Ti Laptop GPU, 572.83",
+  "input_sha256_lf": {
+    "sample_110.smiles": "ed4ad57dd747cfec6d9982c7c320cf65065e05741792e2d51510b488a1db535e",
+    "reference_scores.csv": "fcacb74aeff4ea05de2e93221d7916387e4d5cb05f7de83edb6f1a2ac7b217b9"
+  },
+  "weight_sha256": {
+    "drd2": "ef1f00e47d5e4670a45b0a4178db3c41b2e1aa9dad7113ac9d0f58e3f9d67532",
+    "jnk3": "cde8576fb4fa3f60b9f258ff9cf1b9ff346eb50d196d5cbbe25965efc1864889",
+    "gsk3b": "d3a20701b80e5179c88c3ad4dc3483dd7ab35c50dc055c6773a7f5b63e89b6d5"
+  },
+  "n_valid": 100,
+  "n_invalid": 10,
+  "scores_sha256_lf": "05f4cf74dc41624e06b9738f969eb6dd4e5a2ebb6da177d71ee5d6196e241718",
+  "oracles": {
+    "qed": {
+      "passed": true,
+      "nan_mask_match": true,
+      "max_abs_diff": 4.994893387788579e-13,
+      "drift_rows": []
+    },
+    "logp_sa": {
+      "passed": true,
+      "nan_mask_match": true,
+      "max_abs_diff": 4.671818487622659e-12,
+      "drift_rows": []
+    },
+    "drd2": {
+      "passed": true,
+      "nan_mask_match": true,
+      "max_abs_diff": 2.778333119124454e-13,
+      "drift_rows": []
+    },
+    "jnk3": {
+      "passed": true,
+      "nan_mask_match": true,
+      "max_abs_diff": 0.0,
+      "drift_rows": []
+    },
+    "gsk3b": {
+      "passed": true,
+      "nan_mask_match": true,
+      "max_abs_diff": 0.0,
+      "drift_rows": []
+    }
+  },
+  "passed": true
+}
