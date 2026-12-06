@@ -52,7 +52,11 @@ def _load(run_dir: Path):
 #   A_rand<σ>_<oracle>_s<seed>_b<budget>              → "rand<σ>"
 #   A_ctrl_<oracle>_<method>_s<seed>_b<budget>        → <method>
 #   A_wp2_<method>_<endpoint>_s<seed>_b<budget>       → <method>（metrics 里本来就有，一般用不到）
-_PPO = re.compile(r"^A_ppo_(?P<oracle>[a-z0-9]+)_s(?P<seed>\d+)_b(?P<budget>\d+)")
+# A_ppo_<oracle>_...（旧）或 A_ppo_lr<lr>_e<ent>_<oracle>_...（实验网格，带配置）
+_PPO = re.compile(
+    r"^A_ppo_(?:lr(?P<lr>[\d.]+)_e(?P<ent>[\d.]+)_)?"
+    r"(?P<oracle>[a-z0-9]+)_s(?P<seed>\d+)_b(?P<budget>\d+)"
+)
 _RAND = re.compile(r"^A_rand(?P<std>[\d.]*)_(?P<oracle>[a-z0-9]+)_s(?P<seed>\d+)_b(?P<budget>\d+)")
 _CTRL = re.compile(
     r"^A_ctrl_(?P<oracle>[a-z0-9]+)_(?P<method>random|ei|ucb|vp_ei)_s(?P<seed>\d+)_b(?P<budget>\d+)"
@@ -62,7 +66,10 @@ _CTRL = re.compile(
 def _method_from_run_id(run_id: str) -> str | None:
     """在线/PPO 的 metrics 里没有 ``strategy``，从 run_id 反推。"""
     rid = run_id or ""
-    if _PPO.match(rid):
+    mp = _PPO.match(rid)
+    if mp:
+        if mp.group("lr"):
+            return f"ppo_lr{mp.group('lr')}_e{mp.group('ent')}"
         return "ppo"
     m = _RAND.match(rid)
     if m:
