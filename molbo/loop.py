@@ -181,6 +181,7 @@ def run_bo(
     encode: Callable[[Sequence[str]], np.ndarray] | None = None,
     features: np.ndarray | None = None,
     kernel: str = "tanimoto",
+    resume_picks: Sequence[int] | None = None,
 ) -> BOResult:
     """在**固定池**上跑一轮 BO，返回 ``BOResult``。
 
@@ -208,13 +209,43 @@ def run_bo(
 
     n_init = int(min(init_n, budget))
     init_local = initial_design(valid.shape[0], n_init, seed)
-    observed = list(valid[init_local])
+
+    if resume_picks is None:
+        observed = [int(v) for v in valid[init_local]]
+    else:
+        # ---- 续跑：用已落盘的观测序列替代初始设计 ----
+        # 前提：BO 在本配置下确定性（同 seed/pool/核/初始设计 ⇒ 同轨迹），
+        # 故「观测集相同」等价于「前 M 步轨迹相同」。random 无法续跑，
+        # 因为 RNG 的消耗次数不可从 metrics 恢复。
+        if method == "random":
+            raise ValueError(
+                "random 方法不可续跑（RNG 状态无法从 metrics 恢复），请全量重跑"
+            )
+        observed = [int(v) for v in resume_picks]
+        if len(observed) < n_init:
+            raise ValueError(f"resume_picks 长度 {len(observed)} 小于 n_init={n_init}")
+        if len(observed) >= budget:
+            raise ValueError(
+                f"resume_picks 长度 {len(observed)} 必须小于 budget={budget}（无步可续）"
+            )
+        if len(set(observed)) != len(observed):
+            raise ValueError("resume_picks 有重复下标")
+        pos_chk = {int(v): k for k, v in enumerate(valid)}
+        bad = [i for i in observed if i not in pos_chk]
+        if bad:
+            raise ValueError(f"resume_picks 含非法/池外下标：{bad[:5]}")
+        expect_head = [int(v) for v in valid[init_local]]
+        if observed[:n_init] != expect_head:
+            raise ValueError(
+                "[resume 校验失败] 前 n_init 个观测与 initial_design 不一致："
+                f"expected={expect_head[:5]} got={observed[:5]}"
+            )
 
     # ---- 初始观测计入 budget ----
     best = -np.inf
     best_trace: list[float] = []
     picks = list(observed)
-    for idx in observed:
+    for idx in picks:
         best = max(best, float(y[idx]))
         best_trace.append(best)
 
@@ -233,7 +264,9 @@ def run_bo(
 
     rng = np.random.default_rng(int(seed) + 1)
     taken = np.zeros(valid.shape[0], dtype=bool)
-    taken[init_local] = True
+    _pos_taken = {int(v): k for k, v in enumerate(valid)}
+    for _idx in picks:
+        taken[_pos_taken[_idx]] = True
 
     while len(picks) < budget:
         if method == "random":

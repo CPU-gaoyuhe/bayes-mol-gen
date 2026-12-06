@@ -75,6 +75,12 @@ def main(argv=None) -> int:
         help="GP 核：tanimoto（默认，二值指纹相似度核）或 matern（旧口径，仅复现用）",
     )
     ap.add_argument("--runs-dir", default="runs")
+    ap.add_argument(
+        "--resume-from",
+        default=None,
+        metavar="RUN_DIR",
+        help="从该 run 目录的 metrics.parquet 恢复观测序列并续跑（仅 GP 方法）",
+    )
     ap.add_argument("--smoke", action="store_true", help="烟测：budget 压到 ≤20 并标注")
     args = ap.parse_args(argv)
 
@@ -85,6 +91,47 @@ def main(argv=None) -> int:
     df = _read_pool(args.pool)
     smiles = df["smiles"].tolist()
     scores = df["score"].to_numpy(dtype=np.float64)
+
+    # ---- 续跑：从已落盘的 metrics 恢复观测序列 ----
+    resume_picks = None
+    if args.resume_from:
+        if args.smoke:
+            raise SystemExit("[resume] --resume-from 与 --smoke 不能同时使用")
+        rpath = os.path.join(args.resume_from, "metrics.parquet")
+        if not os.path.exists(rpath):
+            raise SystemExit(f"[resume] 找不到 {rpath}")
+        import pandas as pd  # noqa: F401  （局部导入，避免影响非续跑路径）
+
+        rdf = pd.read_parquet(rpath)
+        for col, want in (
+            ("method", args.method),
+            ("oracle", args.oracle),
+            ("seed", args.seed),
+        ):
+            got = rdf[col].unique().tolist()
+            if got != [want]:
+                raise SystemExit(
+                    f"[resume] {rpath} 的 {col}={got} 与本次 {want!r} 不一致"
+                )
+        picks_arr = rdf["picked_idx"].to_numpy(dtype=np.int64)
+        if len(rdf) != int(rdf["budget"].unique()[0]):
+            raise SystemExit(f"[resume] {rpath} 行数 {len(rdf)} != budget")
+        if rdf["step"].tolist() != list(range(1, len(rdf) + 1)):
+            raise SystemExit(f"[resume] {rpath} 的 step 不是 1..{len(rdf)} 连续")
+        if len(set(picks_arr.tolist())) != len(picks_arr):
+            raise SystemExit(f"[resume] {rpath} 有重复 picked_idx")
+        # 池子漂移校验：用当前池分数重算 picked_score，必须逐位相等
+        drift = np.abs(scores[picks_arr] - rdf["picked_score"].to_numpy(dtype=np.float64))
+        if not np.all(drift == 0.0):
+            raise SystemExit(
+                f"[resume] 池子漂移：max|score-picked_score|={drift.max():.3e}"
+            )
+        if len(picks_arr) >= budget:
+            raise SystemExit(
+                f"[resume] metrics 已有 {len(picks_arr)} 步 >= budget={budget}，无步可续"
+            )
+        resume_picks = picks_arr.tolist()
+        print(f"[resume] {rpath}: 恢复 {len(resume_picks)} 步 -> 续到 budget={budget}")
 
     run_id = f"lead_{args.tag}_{args.method}_{args.oracle}_b{budget}_s{args.seed}"
     out_dir = os.path.join(args.runs_dir, run_id)
@@ -144,6 +191,7 @@ def main(argv=None) -> int:
             beta=args.beta,
             init_n=args.init_n,
             kernel=args.kernel,
+            resume_picks=resume_picks,
         )
     except Exception as exc:  # noqa: BLE001 —— 失败必须留痕，不许静默丢 run
         rec.status = "failed"
