@@ -68,8 +68,18 @@ def run_one(args, endpoint: str, seed: int, out_root: Path) -> bool:
         "--out", str(out_root / endpoint / f"s{seed}"),
     ]
     split = Path(args.split_dir) / f"{endpoint}.json"
-    if args.pilot_split or not split.is_file():
+    if args.pilot_split:
         argv.append("--pilot-split")
+    elif not split.is_file():
+        # **不允许静默退回先导划分**：那会让 --label formal 的汇总实际建立在
+        # 先导划分上，而且不报错。缺文件时必须显式失败。
+        print(
+            f"[错误] 缺正式划分 {split}。\n"
+            "       若确实要用先导划分，请显式传 --pilot-split 并把 --label 改成 pilot；\n"
+            "       正式表不允许在先导划分上产出。",
+            file=sys.stderr,
+        )
+        return False
     else:
         argv += ["--split", str(split)]
 
