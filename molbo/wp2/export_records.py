@@ -40,6 +40,8 @@ CSV_FIELDS = [
     # 在线 / PPO run 的主指标（WP2 的行这些列留空，反之亦然）——
     # 缺了它们，deliver/ppo/*/records.csv 就只剩环境元数据，等于交付了个壳。
     "best_value", "best_so_far_auc", "charged", "calls_to_threshold",
+    # 版本判别：A7 前后 run_id 完全相同、config_sha256 可能相同，只能靠这三列区分。
+    "tie_policy", "protocol_revision", "tie_seed",
     "ckpt_sha256", "env_id", "rdkit", "torch", "cuda", "git_commit", "created_at",
 ]
 
@@ -92,6 +94,10 @@ def flatten(man: dict, met: dict) -> dict:
             if k in ("cell", "extra", "note"):
                 continue
             row[k] = v
+    # extra 里的字段（strategy / task / tie_policy / protocol_revision / tie_seed …）
+    # 必须摊平进来：A7 重跑与旧口径的 run_id 完全相同，只有这些字段能区分版本。
+    for _k, _v in (man.get("extra") or {}).items():
+        row.setdefault(_k, _v)
     if not row.get("strategy"):
         row["strategy"] = _method_from_run_id(str(row.get("run_id") or ""))
     row.update(

@@ -43,6 +43,12 @@ from .splits import (
 from .uq import ConformalCalibrator, EnsembleUQ, IsotonicCalibrator, available
 
 
+#: 平局打破规则。A7（2026-12-06）起统一为 seeded；此前交付的记录是 row_order。
+#: 两者 run_id 相同但结果不同，必须靠这个字段 + protocol_revision 区分版本。
+TIE_POLICY = "seeded"
+PROTOCOL_REVISION = "A7"
+
+
 def _git_commit() -> str:
     try:
         return subprocess.check_output(
@@ -260,6 +266,10 @@ def main(argv=None) -> int:
         "hit_direction": args.hit_direction,
         "calibration": cal_info,
         "uq_available": avail,
+        # 版本判别：A7 前后 run_id 完全相同，只靠 config_sha256 无法区分，
+        # 必须把平局规则与协议版本纳入配置指纹（见 docs/预注册_Amendment_A7_平局规则.md）。
+        "tie_policy": TIE_POLICY,
+        "protocol_revision": PROTOCOL_REVISION,
     }
     config_sha = sha256_text(json.dumps(config, sort_keys=True, ensure_ascii=False))
     pool_sha = sha256_text(
@@ -293,7 +303,7 @@ def main(argv=None) -> int:
             )
     rows: List[dict] = []
     note = (
-        f"WP2 先导（{'先导划分' if args.pilot_split else '正式划分'}）；"
+        f"WP2 {'先导' if args.pilot_split else '正式'}（{'先导划分' if args.pilot_split else '正式划分'}）；"
         f"UQ 不可用：{skipped or '无'}；"
         "WP2 为离线标注预算问题，budget 记为本轮的标注预算 K"
     )
@@ -366,6 +376,9 @@ def main(argv=None) -> int:
                     "beta_selected_on": beta_info["on"],
                     "beta_insensitive": beta_info["insensitive"],
                     "endpoint": args.endpoint,
+                    "tie_policy": TIE_POLICY,
+                    "protocol_revision": PROTOCOL_REVISION,
+                    "tie_seed": int(args.seed),
                 },
             )
             record.dump(run_dir / "manifest.json")

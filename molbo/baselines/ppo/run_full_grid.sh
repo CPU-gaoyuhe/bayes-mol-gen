@@ -15,12 +15,12 @@ FAILED=0
 
 run() {
   echo "=== $* ===" | tee -a "$LOG"
-  # pipefail + PIPESTATUS：取 Python 自己的退出码，而不是 grep/tee 的
-  set -o pipefail
+  # 取 **Python 自己**的退出码（PIPESTATUS[0]）。
+  # 不能用 `set -o pipefail; ... | grep ...; rc=$?`：那样 rc 是「最后一个非零」，
+  # 而 grep 在没匹配到行时返回 1，会把成功的子任务误判成失败（反之亦然）。
   "$PY" -m molbo.baselines.ppo.run_ppo_matrix "$@" 2>&1 \
     | grep -E "^完成|失败|拒绝|错误" | tee -a "$LOG"
-  local rc=$?
-  set +o pipefail
+  local rc=${PIPESTATUS[0]}
   if [ "$rc" -ne 0 ]; then
     echo "[FAIL] $* (rc=$rc)" | tee -a "$LOG"
     FAILED=1

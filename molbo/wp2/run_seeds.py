@@ -48,6 +48,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--hit-direction", default="ge", choices=("ge", "le"))
     p.add_argument("--out", default="runs_online/A_wp2_pilot")
     p.add_argument("--label", default="pilot", help="写入汇总的行标签")
+    p.add_argument("--allow-partial", action="store_true",
+                   help="允许 formal 口径分批跑（只生成中间产物；正式汇总仍强制校验完整种子）")
     p.add_argument("--quiet", action="store_true", help="不打印单 seed 日志")
     return p
 
@@ -137,13 +139,76 @@ def summarise(rows) -> str:
     return "\n".join(lines)
 
 
+def verify_formal(out_root: Path, args) -> bool:
+    """正式汇总前的三条硬校验：完整种子、正式划分、版本一致。
+
+    分批跑（--allow-partial）只放宽「本次命令行给了哪些 seed」，
+    不放宽这里 —— 汇总时必须齐 10 个正式 seed、划分必须是正式 JSON。
+    """
+    import json
+
+    problems: list[str] = []
+    versions: set[tuple[str, str]] = set()
+
+    for ep in args.endpoints:
+        for s in FORMAL_SEEDS:
+            summary = out_root / ep / f"s{s}" / "summary.tsv"
+            if not summary.is_file():
+                problems.append(f"缺 {ep} seed={s} 的 summary.tsv")
+                continue
+            # 取该 seed 下任意一个 run 的 metrics.json 读 split / 版本
+            runs = sorted((out_root / ep / f"s{s}").glob("*/metrics.json"))
+            if not runs:
+                problems.append(f"缺 {ep} seed={s} 的 metrics.json")
+                continue
+            m = json.loads(runs[0].read_text(encoding="utf-8"))
+            split = str(m.get("split", ""))
+            if split and "splits" in split and "pilot" in split.lower():
+                problems.append(f"{ep} seed={s} 用了先导划分：{split}")
+            man = runs[0].parent / "manifest.json"
+            if man.is_file():
+                extra = json.loads(man.read_text(encoding="utf-8")).get("extra", {})
+                versions.add((str(extra.get("tie_policy")), str(extra.get("protocol_revision"))))
+
+    if len(versions) > 1:
+        problems.append(f"同一批里混了多个版本：{sorted(versions)}")
+
+    if problems:
+        print("[错误] 正式汇总校验未通过：", file=sys.stderr)
+        for x in problems[:10]:
+            print(f"  - {x}", file=sys.stderr)
+        if len(problems) > 10:
+            print(f"  ... 共 {len(problems)} 条", file=sys.stderr)
+        return False
+    return True
+
+
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+    # ---- 矛盾参数必须在创建输出目录之前拒绝 ----
+    # 旧版：label=formal 配 --pilot-split 会被静默接受（run_one 里 pilot_split 优先），
+    # 于是「正式表」实际建立在先导划分上；种子不完整也只打印警告。
+    if args.label == "formal":
+        if args.pilot_split:
+            print(
+                "[错误] --label formal 与 --pilot-split 矛盾：正式表不允许用先导划分。\n"
+                "       要跑先导请把 --label 改成 pilot。",
+                file=sys.stderr,
+            )
+            return 2
+        if args.seeds != FORMAL_SEEDS and not args.allow_partial:
+            print(
+                f"[错误] --label formal 但 seeds={args.seeds}，正式口径应为 {FORMAL_SEEDS}。\n"
+                "       分批跑请显式加 --allow-partial（只生成中间产物，正式汇总仍会校验完整种子）。",
+                file=sys.stderr,
+            )
+            return 2
+
     out_root = Path(args.out)
     out_root.mkdir(parents=True, exist_ok=True)
 
     if args.label == "formal" and args.seeds != FORMAL_SEEDS:
-        print(f"[警告] label=formal 但 seeds={args.seeds}，正式口径应为 {FORMAL_SEEDS}", file=sys.stderr)
+        print(f"[警告] label=formal 但 seeds={args.seeds}（--allow-partial）", file=sys.stderr)
     if args.label != "formal" and any(s >= 1000 for s in args.seeds):
         print(
             "[警告] 用了正式种子区间但 label 不是 formal —— 这等于先看结果再冻结，"
@@ -160,6 +225,9 @@ def main(argv=None) -> int:
             print(f"[{done}/{total}] {ep} seed={s}", flush=True)
             if run_one(args, ep, s, out_root):
                 ok += 1
+
+    if args.label == "formal" and not verify_formal(out_root, args):
+        return 3
 
     rows = collect(out_root, args.endpoints, args.seeds, args.label)
     all_csv = out_root / "aggregate.csv"
