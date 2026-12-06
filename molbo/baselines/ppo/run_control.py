@@ -9,9 +9,26 @@
 
 本文件补的就是这个入口，语义与 `run_all.sh` 的池化口径一致：
 
-1. 候选来自固定池（一次取 `--candidates` 条）；
-2. 每轮：选点器在池上打分 → 取 `quota` 条 → 记账评分 → 观察回填 GP；
-3. `quota = budget // n_rounds`，`budget % n_rounds == 0` 硬约束（由 runner 校验）。
+1. 每轮从 VAE 解码 `--candidates` 条候选（**默认 2000**）；
+2. 选点器（`ACQSelector`）按采集函数给这 2000 条打分 → **取前 `quota` 条**；
+3. 只对这 `quota` 条记账评分 → 观察回填 GP；
+4. `quota = budget // n_rounds`，`budget % n_rounds == 0` 硬约束（由 runner 校验）。
+
+`--candidates` 为什么保持 2000
+------------------------------
+组长裁定「每轮解码 2,000 候选**作废**，改 `per_round_quota`」是**针对 PPO** 的：
+PPO 没有选点器，多解出来的候选没人读（见 `run_ppo_matrix.py` 的说明）。
+
+而在线对照的**方法本体就是「在大候选集上排序」**：采集函数的区分力依赖候选集的
+大小与多样性。若把 `--candidates` 压到 `quota`，就是在 `quota` 个里挑 `quota` 个，
+排序恒等、LSBO-EI / VP-EI 退化成随机 —— 方法被消掉了。
+
+所以两条路径的规则不同，且这个差异是**有意的**：
+
+| 路径 | selector | candidates | 规则 |
+|---|---|---|---|
+| 本文件（在线对照） | 有 | 2000（默认） | 采集函数排序后取前 quota |
+| `run_ppo_matrix.py` | 无 | 3×quota | 按采样顺序取前 quota（iid） |
 
 用法::
 
