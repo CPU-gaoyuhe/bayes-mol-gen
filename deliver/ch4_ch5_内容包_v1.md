@@ -48,11 +48,14 @@
 代理模型为 GP，核为 Tanimoto 相似度上的 Matérn 5/2（Amendment A1：原方案的 RBF 核在指纹空间上不适用，
 因为 Tanimoto 度量已把分子表示为归一化二值向量，RBF 的欧氏距离假设与之冲突）。
 
-- **EI**：标准改进期望（GP 后验均值 $\mu$、标准差 $\sigma$ 与当前最优 $f^\ast$ 计算），不叠加上下文项。
-- **UCB**：$\alpha_{\mathrm{UCB}}(x)=\mu(x)+\beta\,\sigma(x)$，$\beta=1$。
-- **VP-EI（本文贡献 C1）**：$\alpha(x)=\mathrm{EI}(x)-\lambda\,\hat\sigma(x)$，
+- **EI**：标准改进期望（GP 后验均值 $\mu$、标准差 $\sigma$ 与当前最优 $f^\ast$ 计算），不叠加上下文项。精确形式（最大化口径，`molbo/acq.py:44-50`）：$z=(\mu-f^\ast-\xi)/\sigma$，$\mathrm{EI}=(\mu-f^\ast-\xi)\,\Phi(z)+\sigma\,\varphi(z)$，取 $\max(\cdot,0)$；探索余量 $\xi=0.01$ 固定不调（`molbo/acq.py:19`）。$\sigma=0$ 的候选退化为确定性改进 $\max(\mu-f^\ast-\xi,0)$，**不得**沿用 $\sigma\varphi(0)$ 项（否则 $\sigma=0$ 的候选被虚抬）。
+- **UCB**：$\alpha_{\mathrm{UCB}}(x)=\mu(x)+\beta\,\sigma(x)$，**主矩阵 $\beta=2.0$**（`molbo/acq.py:58` 默认值；`scripts/run_matrix.py:203` 的 `--beta` 默认 2.0，`scripts/run_all.sh:43` 的调用未覆盖它，故 200 个正式 run 一律 $\beta=2.0$）。
+  > ⚠ 第 5 章主矩阵的 $\beta=2.0$ 与 §4.4（WP2）的 $\beta=1.0$（`configs/A_wp2.yaml:44`）是**两套设定**，不可混同、不可互相引用。
+- **VP-EI（本文贡献 C1）**：$\alpha(x)=\mathrm{EI}(x)-\lambda\,\hat\sigma(x)\cdot\operatorname{std}\{\mathrm{EI}(x')\}_{x'\in\mathcal{X}}$，
   其中 $\hat\sigma(x)=\sigma(x)/\operatorname{std}\{\sigma(x')\}_{x'\in\mathcal{X}}$
-  是**候选集内归一化**后的不确定度。
+  是**候选集内归一化**后的不确定度（实现 `molbo/acq.py:87-97`）。
+
+  > 第二个因子 $\operatorname{std}\{\mathrm{EI}\}$ 同样不是装饰：EI 的绝对量级随 oracle 变化（JNK3 ≈1e-3、QED ≈1e-1），若只减单位化的 $\hat\sigma$，$\lambda=0.1$ 时惩罚项比 EI 大两个数量级，argmax 退化为 argmin $\sigma$——实测 $\lambda\in\{0.1,0.5,1.0\}$ 三档**逐位同解**（`docs/决策_VP-EI惩罚尺度_v1.md`；代码注释 `molbo/acq.py:90-93`）。乘上 $\operatorname{std}\{\mathrm{EI}\}$ 后，$\lambda$ 的含义严格变为「惩罚强度占本步 EI 波动的比例」，才可跨 oracle 讨论同一个 $\lambda$。
 
   > 归一化不是装饰：$\sigma$ 的量纲随 oracle 的后验尺度而变，不归一化则 $\lambda$ 无法跨 oracle 迁移，
   > 「同一个 λ」这句话就没有意义。这一条是 VP-EI 能被公平评测的前提，须在正文显式写出。
@@ -93,7 +96,7 @@ WP2 问的是一个**与 BO 主矩阵独立**的问题：不确定度**校准得
 - 划分：scaffold split，划分文件由组长统一下发（`configs/splits/`，`index_base=0`，禁跨分区 InChIKey 泄漏）。
   **不自行随机划分**——随机划分会让校准集与测试集共享骨架，校准指标虚高。
 - UQ：5 成员深度集成；分类端点的校准量为概率校准（等渗回归），回归端点用保形（conformal，$\alpha=0.1$）。
-- 四种选点：① `random`；② `mu_top`（纯利用）；③ `ucb`（$\mu+\beta\sigma$，$\beta=1$）；
+- 四种选点：① `random`；② `mu_top`（纯利用）；③ `ucb`（$\mu+\beta\sigma$，$\beta=1.0$，取自 `configs/A_wp2.yaml:44`；**与第 5 章主矩阵的 $\beta=2.0$ 不同**）；
   ④ `calibrated_ucb`（$\sigma$ 换成校准后的宽度再代入）。
 
   > `calibrated_ucb` 的排序分是 $\mu+\beta\,\sigma_{\mathrm{cal}}$（`molbo/wp2/selectors.py:95`）。
@@ -102,6 +105,8 @@ WP2 问的是一个**与 BO 主矩阵独立**的问题：不确定度**校准得
 
 - 指标：`hit_rate@K`（K ∈ {10, 25, 50, 100}，以**超额命中率** `excess = hit_rate − base_rate` 报告）、
   富集因子 EF、AURC（**风险量，越小越好**；表中为 excess AURC，即相对基线的风险增量）。
+
+  > 精确定义（`molbo/wp2/metrics.py:93-130`）：覆盖率 $c_i=i/n$，风险 $\mathrm{risk}(c_i)=1-\frac{1}{i}\sum_{j\le i}h_{(j)}$，$\mathrm{AURC}=\frac{1}{n}\sum_{i}\mathrm{risk}(c_i)$（对离散覆盖率点取均值，**不是**梯形积分）；$\mathrm{AURC}_{\mathrm{random}}=1-\bar h$（$ar h$ 为基率），$\mathrm{excess}=\mathrm{AURC}-\mathrm{AURC}_{\mathrm{random}}$，**负值表示优于随机**。
 - 主族：`calibrated_ucb` vs `ucb`，2 端点 × 4 个 K + 2 个 AURC = **m=10**，Holm 校正。
 - 公平性：同池、同 K、同 β；四种选点全部走同一破平规则（Amendment A7，`tie_seed=seed`）。
 
@@ -409,10 +414,10 @@ $\rho(\mu,y)=+0.105\ (p=0.171)$，不显著；而 $\rho(\mu,\text{novelty})=-0.4
 | # | 事项 | 影响 | 处置 |
 |---|---|---|---|
 | 1 | **在线生成确认实验**：`runs_online/` 为空（0 条目），方案 §3.3 列为必做 | 第 5 章可能出现「必做实验缺失」硬伤；答辩必问 | 需确认是已裁撤（有决策文件）还是待跑；无论哪种，正文须有一句显式处置 |
-| 2 | `review/A-ppo-full-grid`（`26f0a12`，`hold-pending-ruling`） | 是否进 §5.6「未比较」或另立小节 | **等用户裁定，不合并** |
-| 3 | `scripts/run_b1000_backfill.sh` 补 `exit 0` | 末尾退出码可能误导自动化判定 | **禁区改动，需用户批准** |
-| 4 | 第 4 章的 EI 解析式 | 方法章需给出与代码一致的公式 | 定稿时按 `molbo/acq.py` 逐项核对后写入（本内容包只写函数语义，未抄公式） |
-| 5 | AURC 的精确公式 | 方法章需一句定义 | 同上，按实现核对 |
+| 2 | `review/A-ppo-full-grid`（`26f0a12`） | 是否进 §5.6「未比较」或另立小节 | **已裁定：只做代码审阅、不合并**（`docs/任务A/审阅_A-ppo-full-grid_20261207.md`：结论「需改后合并」，4 项必改未修、`runs_online/` 数据缺失）⇒ 正文只能按「未比较的 baseline」一句带过 |
+| 3 | `scripts/run_b1000_backfill.sh` 补 `exit 0` | 末尾退出码可能误导自动化判定 | **已裁定：不放行、保持原样**；正文与产物均不依赖该脚本退出码 |
+| 4 | 第 4 章的 EI 解析式 | 方法章需给出与代码一致的公式 | **已闭**：EI 解析式、$\sigma=0$ 退化分支、$\xi=0.01$ 见 §4.2（`molbo/acq.py:19,44-50`） |
+| 5 | AURC 的精确公式 | 方法章需一句定义 | **已闭**：见 §4.4（`molbo/wp2/metrics.py:93-130`） |
 
 # 8 全文禁写清单（Word 席与 PPT 席共用）
 
@@ -425,3 +430,21 @@ $\rho(\mu,y)=+0.105\ (p=0.171)$，不显著；而 $\rho(\mu,\text{novelty})=-0.4
 - ❌ 写「BO 在 Caco2 上更优」或「Caco2 方向反了」（前者不成立，后者是误判）。
 - ❌ 引用任何 `legacy_tie_row_order` 旧数据。
 - ❌ 把 `P(Δ>0)` 称为后验概率；把 Holm 校正写成课程要求。
+
+# 9 数字核验记录（2026-12-07，可复核）
+
+本内容包的全部引用数字均由脚本从权威 CSV 重算并与正文逐项比对，比对脚本逻辑：
+
+| 核验项 | 方法 | 结果 |
+|---|---|---|
+| 主表 60 格计数（28 / 29 / 3） | `stats_main.csv` 按 `reject_holm` 与 `note=="all_zero"` 分组 | 28 拒绝 / 29 不拒绝 / 3 不可检验 ✔ |
+| §5.3.3 QED 的 −0.0081 与 `p_holm`=0.0273 | `stats_main.csv` 行 `random−vp_ei, qed, B=100` | Δ=−0.00805，`p_holm`=0.02734375 ✔ |
+| §5.5 WP2 主族 10 格 | `stats_wp2.csv` 行 `calibrated_ucb−ucb` | 4 格拒绝（bbb hit@25/50、两 AURC），Δ 方向全为「更差」✔ |
+| §5.5 Caco2 四策略 K 表 | `records_caco2/aggregate.csv` 160 条逐 seed 记录按策略取均值 | random 0.460/0.432/0.422/0.420；`mu_top` 0.230/0.172/0.180/0.491；`ucb` 0.230/0.164/0.178/0.485；`calibrated_ucb` 0.170/0.168/0.194/0.474 ✔ |
+| §5.4 B=1000 十条均值 | `trend_summary_b1000.csv`（20 行） | 0.9560/0.6761、0.8420/0.5040、0.6800/0.2400、1.9563/1.6920、0.9477/0.9445 等全部一致 ✔ |
+| 池 max / q99.9 五组 | `docs/主表_池化BO_20261206.md` §3 | 逐值一致 ✔ |
+
+**未能在 CSV 中直接命中的数字**（不是错误，但 Word 席须知道其来源不在 `deliver/stats/`）：
+VP-EI 调参的 0.592 / 0.548 / +0.044（预跑 seed 0–4，见 `docs/决策_VP-EI惩罚尺度_v1.md`）、
+池 q99.9 与池 max（由 5 万分子池直接统计，见 `各 oracle 的 refstats`）、
+Caco2 的 Spearman ρ（+0.105 / −0.426 / +0.529，见 `docs/A7统计重算与记录归档_20261206.md` §6）。
