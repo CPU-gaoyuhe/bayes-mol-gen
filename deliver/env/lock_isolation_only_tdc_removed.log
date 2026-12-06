@@ -1,0 +1,6 @@
+  × No solution found when resolving dependencies:
+  ╰─▶ Because boto3>=1.44.19 depends on botocore>=1.44.19,<1.45.0 and
+      you require boto3==1.44.19, we can conclude that you require
+      botocore>=1.44.19,<1.45.0.
+      And because you require botocore==1.41.5, we can conclude that your
+      requirements are unsatisfiable.

@@ -1,0 +1,19 @@
+=== uv ===
+uv 0.12.13 (0ebbd9274 2026-09-10 x86_64-pc-windows-msvc)
+=== 命令 ===
+uv pip install --dry-run -r requirements.base.lock --index-url <NJU mirror>
+
+Resolved 174 packages in 97ms
+Would download 11 packages
+Would install 11 packages
+ + colorama==0.4.6
+ + google-speech==1.2.0
+ + hf-xet==1.8.0
+ + multiprocess==0.70.16
+ + psutil==7.2.2
+ + pytdc==0.4.17
+ + safetensors==0.8.0
+ + tiledbsoma==1.11.4
+ + tokenizers==0.21.4
+ + web-cache==1.1.0
+ + wikipedia==1.4.0
