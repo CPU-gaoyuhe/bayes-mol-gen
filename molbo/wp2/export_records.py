@@ -37,6 +37,9 @@ CSV_FIELDS = [
     "aurc", "aurc_random", "excess_aurc", "base_rate", "ef_ceiling", "n_positives",
     "n_conflict_rows", "n_conflict_train", "n_conflict_calib", "n_conflict_test",
     "beta", "alpha", "split", "hit_threshold", "hit_direction",
+    # 在线 / PPO run 的主指标（WP2 的行这些列留空，反之亦然）——
+    # 缺了它们，deliver/ppo/*/records.csv 就只剩环境元数据，等于交付了个壳。
+    "best_value", "best_so_far_auc", "charged", "calls_to_threshold",
     "ckpt_sha256", "env_id", "rdkit", "torch", "cuda", "git_commit", "created_at",
 ]
 
