@@ -40,6 +40,9 @@ METRICS = ("excess_hit_rate@K", "AURC")
 PRIMARY_A, PRIMARY_B = "calibrated_ucb", "ucb"
 SECONDARY = (("mu_top", "random"), ("ucb", "random"), ("calibrated_ucb", "random"))
 HOLM_ALPHA = 0.05
+# 记录里必须自证的协议版本（A7：四个选点器统一 tie_seed=seed）。
+PROTOCOL_REVISION_EXPECTED = "A7"
+TIE_POLICY_EXPECTED = "seeded"
 
 CSV_COLUMNS = [
     "family", "endpoint", "metric", "k", "method_a", "method_b", "n",
@@ -67,6 +70,18 @@ def load_cells() -> dict[tuple[str, str, str, int], dict[int, float]]:
     for r in rows:
         if r["status"] != "ok":
             _fail(f"存在非 ok 记录：{r['run_id']} status={r['status']}")
+        # A7 之后：旧平局口径（tie_row_order）的记录一律带 superseded 标记，禁止再入统计。
+        if r.get("superseded"):
+            _fail(f"输入含已作废记录（superseded={r['superseded']}）：{r['run_id']}")
+        rev = r.get("protocol_revision")
+        if rev is not None and rev != PROTOCOL_REVISION_EXPECTED:
+            _fail(f"协议版本不符（期望 {PROTOCOL_REVISION_EXPECTED}，实得 {rev!r}）：{r['run_id']}")
+        tp = r.get("tie_policy")
+        if tp is not None and tp != TIE_POLICY_EXPECTED:
+            _fail(f"平局策略不符（期望 {TIE_POLICY_EXPECTED}，实得 {tp!r}）：{r['run_id']}")
+        ts = r.get("tie_seed")
+        if ts is not None and ts not in ("", None) and ts != r["seed"]:
+            _fail(f"tie_seed 与 seed 不一致：{r['run_id']} tie_seed={ts} seed={r['seed']}")
         ep, st = r["endpoint"], r["strategy"]
         seed, k = int(r["seed"]), int(r["k"])
         if ep not in ENDPOINTS:
