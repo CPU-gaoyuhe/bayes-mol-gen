@@ -38,3 +38,20 @@
 
 旧口径 160 条 + 其聚合在 `../records_caco2_legacy_tie_row_order/`，记录每行标 `superseded: tie_row_order`，
 其 `aggregate.*` 同为旧平局口径，仅留作审计痕迹，**数字不得引用**。
+
+## 核查记录 2026-12-07 00:35（方向问题已定性第一步）
+
+- 已核验 `molbo/oracle.py:214`：`caco2_wang` 走 `_TDCOracle(key, sign=1.0)`，与
+  `configs/A_wp2.yaml` 的 `hit_threshold: -5.0` / `hit_direction: ge` 同向。
+  **「标签约定写反」这一假设被排除**——不是阈值/方向配置错。
+- 因此现象落在代理/排序路径：random≈base_rate（0.460 vs 0.4244，符合预期），
+  而 mu_top/ucb/calibrated_ucb 在 K=10 低到 0.17–0.23，约低于基线 3–4 个标准误，
+  属「系统性反向」而非抽样噪声；`mu_top` 不涉采集函数也反向，进一步指向排序本身。
+- 剩余待查（按可能性排序，需读 `molbo/wp2/run_pilot.py` 的选择循环）：
+  1) 代理训练集（train 划分）与选拔池（test 划分）的 scaffold 分布不一致，
+     在同一空间上 GP 与渗透率呈负相关；
+  2) caco2 是唯一走 regression 分支的端点（`molbo/wp2/metrics.py:38` 明确
+     「阈值尚未冻结」），该分支的 y 构造/标准化最少被验证；
+  3) 2048-bit Morgan FP + Tanimoto 核在 log(cm/s) 上的可分辨性弱。
+- **结论不变**：核查完成前，附录与正文不得出现「BO 在 caco2 上更优」的表述；
+  K=100 处 BO 略高（0.474–0.491 vs 0.420）未做检验，不得当增益引用。
