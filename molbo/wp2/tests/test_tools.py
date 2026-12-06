@@ -120,5 +120,34 @@ class TestExportRecords(unittest.TestCase):
             self.assertIn(col, export_records.CSV_FIELDS)
 
 
+class TestRunIdParsing(unittest.TestCase):
+    """在线/PPO 的 metrics 里没有 strategy，导出时要能从 run_id 反推。
+
+    四种形态字段顺序不同，这里逐一对齐（踩过一次：A_rand1.6 带小数点，
+    用单一正则会把 ``1.6`` 当成 oracle 名）。
+    """
+
+    def test_ppo(self):
+        self.assertEqual(export_records._method_from_run_id("A_ppo_drd2_s1000_b500"), "ppo")
+
+    def test_ctrl(self):
+        self.assertEqual(
+            export_records._method_from_run_id("A_ctrl_drd2_vp_ei_s1000_b500"), "vp_ei"
+        )
+        self.assertEqual(
+            export_records._method_from_run_id("A_ctrl_drd2_random_s1000_b100"), "random"
+        )
+
+    def test_random_with_sigma(self):
+        self.assertEqual(
+            export_records._method_from_run_id("A_rand1.6_drd2_s1000_b500"), "rand1.6"
+        )
+        self.assertEqual(export_records._method_from_run_id("A_rand2_drd2_s1000_b500"), "rand2")
+        self.assertEqual(export_records._method_from_run_id("A_rand_drd2_s1000_b500"), "rand")
+
+    def test_unknown(self):
+        self.assertIsNone(export_records._method_from_run_id("lead_smoke_random_qed_b20_s0"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
