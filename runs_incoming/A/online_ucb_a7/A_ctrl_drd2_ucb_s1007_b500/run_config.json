@@ -1,0 +1,25 @@
+{
+  "budget": 500,
+  "n_rounds": 10,
+  "n_candidates": 2000,
+  "seed": 1007,
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  },
+  "policy": {
+    "type": "random_latent",
+    "latent_dim": 56,
+    "std": 1.0
+  },
+  "selector": {
+    "kind": "acq",
+    "method": "ucb",
+    "beta": 2.0,
+    "lam": null,
+    "kernel": "tanimoto"
+  }
+}

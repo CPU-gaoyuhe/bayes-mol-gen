@@ -1,0 +1,33 @@
+{
+  "run_id": "A_ctrl_drd2_ucb_s1000_b100",
+  "seat": "A",
+  "method": "random_latent",
+  "oracle": "ppo:drd2",
+  "budget": 100,
+  "seed": 1000,
+  "pool_sha256": "f53fb58d950d64783e96dc050a6e9bc6cbc8a144f92cc4e4c65d00317cd380d8",
+  "config_sha256": "366c91b598bc7c33245eb6a4d635d09713500ed4035b48b82cf9e7c7da412a3b",
+  "git_commit": "b54d016a23e7aba66804d505d72d34b65fd6ce26",
+  "ckpt_sha256": "4295d876648599c01e4cd16864a2ffe409eeab5022f032830866e1e76a026354",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "runs_incoming\\A\\online_ucb_a7\\A_ctrl_drd2_ucb_s1000_b100\\metrics.json",
+  "trace_path": "runs_incoming\\A\\online_ucb_a7\\A_ctrl_drd2_ucb_s1000_b100\\trace.jsonl",
+  "note": "online control: ucb",
+  "extra": {
+    "status_counts": {
+      "ok": 79,
+      "invalid": 21,
+      "duplicate": 0,
+      "cached": 0,
+      "failed": 0
+    },
+    "rounds": 10
+  }
+}

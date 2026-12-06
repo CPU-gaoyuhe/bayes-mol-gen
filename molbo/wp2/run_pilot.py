@@ -43,6 +43,12 @@ from .splits import (
 from .uq import ConformalCalibrator, EnsembleUQ, IsotonicCalibrator, available
 
 
+#: 平局打破规则。A7（2026-12-06）起统一为 seeded；此前交付的记录是 row_order。
+#: 两者 run_id 相同但结果不同，必须靠这个字段 + protocol_revision 区分版本。
+TIE_POLICY = "seeded"
+PROTOCOL_REVISION = "A7"
+
+
 def _git_commit() -> str:
     try:
         return subprocess.check_output(
@@ -260,6 +266,10 @@ def main(argv=None) -> int:
         "hit_direction": args.hit_direction,
         "calibration": cal_info,
         "uq_available": avail,
+        # 版本判别：A7 前后 run_id 完全相同，只靠 config_sha256 无法区分，
+        # 必须把平局规则与协议版本纳入配置指纹（见 docs/预注册_Amendment_A7_平局规则.md）。
+        "tie_policy": TIE_POLICY,
+        "protocol_revision": PROTOCOL_REVISION,
     }
     config_sha = sha256_text(json.dumps(config, sort_keys=True, ensure_ascii=False))
     pool_sha = sha256_text(
@@ -269,21 +279,31 @@ def main(argv=None) -> int:
     commit = _git_commit()
 
     selector_orders = {}
+    # 预注册 Amendment A7（2026-12-06）：所有选点器统一传 tie_seed=seed。
+    # 不加这个参数时 rank_indices 对同分按**数据集原始行号**稳定排序；
+    # isotonic 校准后 bbb test 405 个分子只有 21 个不同取值、最大同分块 92 个，
+    # 于是 K=10 等价于「从 92 个同分分子里永远取表里最前面那 10 个」——
+    # 把数据集行序这一与实验无关的偶然属性变成了决策变量。
+    # 四个策略全传（不只 calibrated_ucb），避免「部分随机化」的不对称。
     for name in strategies:
         if name == "random":
             # 必须是完整排列，不能是「已排序的随机子集」
             selector_orders[name] = random_order(len(hits), seed=args.seed)
         elif name == "mu_top":
-            selector_orders[name] = mu_top(fit_te.mu, fit_te.sigma, len(hits))
+            selector_orders[name] = mu_top(
+                fit_te.mu, fit_te.sigma, len(hits), tie_seed=args.seed
+            )
         elif name == "ucb":
-            selector_orders[name] = ucb(fit_te.mu, fit_te.sigma, len(hits), beta=beta)
+            selector_orders[name] = ucb(
+                fit_te.mu, fit_te.sigma, len(hits), beta=beta, tie_seed=args.seed
+            )
         else:
             selector_orders[name] = calibrated_ucb(
-                mu_cal, sigma_cal, len(hits), beta=beta
+                mu_cal, sigma_cal, len(hits), beta=beta, tie_seed=args.seed
             )
     rows: List[dict] = []
     note = (
-        f"WP2 先导（{'先导划分' if args.pilot_split else '正式划分'}）；"
+        f"WP2 {'先导' if args.pilot_split else '正式'}（{'先导划分' if args.pilot_split else '正式划分'}）；"
         f"UQ 不可用：{skipped or '无'}；"
         "WP2 为离线标注预算问题，budget 记为本轮的标注预算 K"
     )
@@ -356,6 +376,9 @@ def main(argv=None) -> int:
                     "beta_selected_on": beta_info["on"],
                     "beta_insensitive": beta_info["insensitive"],
                     "endpoint": args.endpoint,
+                    "tie_policy": TIE_POLICY,
+                    "protocol_revision": PROTOCOL_REVISION,
+                    "tie_seed": int(args.seed),
                 },
             )
             record.dump(run_dir / "manifest.json")
