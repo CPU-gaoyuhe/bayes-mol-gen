@@ -366,24 +366,23 @@ def main(argv=None) -> int:
         if uq_name == "na":
             continue
         mu_u, sd_u = uq_fits[uq_name]
-        if True:
-            key = (uq_name, name)
-            if name == "mu_top":
-                # 退化护栏：μ 为常数时排序全同分，结果只由平局规则决定
-                if np.unique(np.asarray(mu_u, dtype=float)).size == 1:
-                    uq_skipped[f"{uq_name}/{name}"] = UQ_DEGENERATE.get(
-                        (uq_name, name), "μ 为常数，排序全同分"
-                    )
-                    continue
-                selector_orders[key] = mu_top(mu_u, sd_u, len(hits), tie_seed=args.seed)
-            elif name == "ucb":
-                selector_orders[key] = ucb(
-                    mu_u, sd_u, len(hits), beta=beta, tie_seed=args.seed
+        key = (uq_name, name)
+        if name == "mu_top":
+            # 退化护栏：μ 为常数时排序全同分，结果只由平局规则决定
+            if np.unique(np.asarray(mu_u, dtype=float)).size == 1:
+                uq_skipped[f"{uq_name}/{name}"] = UQ_DEGENERATE.get(
+                    (uq_name, name), "μ 为常数，排序全同分"
                 )
-            elif name == "calibrated_ucb":
-                selector_orders[key] = calibrated_ucb(
-                    mu_u, sd_u, len(hits), beta=beta, tie_seed=args.seed
-                )
+                continue
+            selector_orders[key] = mu_top(mu_u, sd_u, len(hits), tie_seed=args.seed)
+        elif name == "ucb":
+            selector_orders[key] = ucb(
+                mu_u, sd_u, len(hits), beta=beta, tie_seed=args.seed
+            )
+        elif name == "calibrated_ucb":
+            selector_orders[key] = calibrated_ucb(
+                mu_u, sd_u, len(hits), beta=beta, tie_seed=args.seed
+            )
     for k, why in uq_skipped.items():
         print(f"[UQ] 跳过退化格 {k}：{why}")
     rows: List[dict] = []
