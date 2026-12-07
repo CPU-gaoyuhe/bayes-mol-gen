@@ -1,13 +1,32 @@
 {
+  "scope": "三机（E1 归档 / E3 归档 / E2-now 重算），按组长第六轮 §1–§2 裁定",
   "tolerance": 1e-06,
   "n_sample": 110,
   "n_invalid": 10,
-  "machines": {
-    "E1": "deliver/interop/reference_scores.csv（组长归档）",
-    "E3": "deliver/B/environment/scores.csv（B 席归档）",
-    "E2-now": "本机当前环境重算（不是历史 E2 的身份记录）"
+  "environment_versions": {
+    "E1": {
+      "python": "3.11.18",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "scipy": "1.17.1",
+      "sklearn": "1.9.1"
+    },
+    "E3": {
+      "python": "unknown",
+      "numpy": "unknown",
+      "pandas": "unknown",
+      "scipy": "unknown",
+      "sklearn": "unknown"
+    },
+    "E2-now": {
+      "python": "3.12.14",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "scipy": "1.17.1",
+      "sklearn": "1.9.1"
+    }
   },
-  "historical_E2_identity": "molbo\\wp2\\证据\\interop_report_E2.json",
+  "identity_note": "E2-now 是**本机当前环境重算**，可作数值一致性代表，**不可作历史 E2 的身份记录**；历史 E2 的身份记录见 molbo/wp2/证据/interop_report_E2.json",
   "comparisons": {
     "E1 vs E3": {
       "qed": {
@@ -16,7 +35,7 @@
         "max_abs_diff": 4.994893387788579e-13,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": false
       },
       "logp_sa": {
@@ -25,7 +44,7 @@
         "max_abs_diff": 4.671818487622659e-12,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": false
       },
       "drd2": {
@@ -34,7 +53,7 @@
         "max_abs_diff": 2.778333119124454e-13,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       },
       "jnk3": {
@@ -43,7 +62,7 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       },
       "gsk3b": {
@@ -52,7 +71,7 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       }
     },
@@ -63,7 +82,7 @@
         "max_abs_diff": 4.994893387788579e-13,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": false
       },
       "logp_sa": {
@@ -72,7 +91,7 @@
         "max_abs_diff": 4.671818487622659e-12,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": false
       },
       "drd2": {
@@ -81,7 +100,7 @@
         "max_abs_diff": 2.778333119124454e-13,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       },
       "jnk3": {
@@ -90,7 +109,7 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       },
       "gsk3b": {
@@ -99,7 +118,7 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       }
     },
@@ -110,7 +129,7 @@
         "max_abs_diff": 1.1102230246251565e-16,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": false
       },
       "logp_sa": {
@@ -119,7 +138,7 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": false
       },
       "drd2": {
@@ -128,7 +147,7 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       },
       "jnk3": {
@@ -137,7 +156,7 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       },
       "gsk3b": {
@@ -146,9 +165,17 @@
         "max_abs_diff": 0.0,
         "n_drift_gt_1e-6": 0,
         "drift_rows": [],
-        "within_1e-6": true,
+        "verdict": "通过",
         "strict_oracle": true
       }
     }
+  },
+  "overall_verdict": "通过",
+  "wording_rules": {
+    "allowed": "三机最大绝对差 4.67e-12，远低于 1e-6；非法值 nan 掩码三机一致",
+    "forbidden": [
+      "逐位一致（差值非零）",
+      "E1/E2/E3 三台历史机器（E2-now 是当前重算）"
+    ]
   }
 }
