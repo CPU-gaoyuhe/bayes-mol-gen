@@ -5,7 +5,7 @@
 | 方法 | 逐种子最高分 | 评分预算 | 数据来源 |
 |---|---|---|---|
 | [作者权重 ChemBFN + BO](chembfn/README.md) | [best_by_budget.csv](chembfn/best_by_budget.csv) · 36 行 | 20、50、100、200、500、1000 | 本地固定候选池上的 GP–EI 搜索轨迹 |
-| [GFlowNet](gflownet/README.md) | [best_by_budget.csv](gflownet/best_by_budget.csv) · 6 行 | 1000 | Slurm 数组 2580821 的六份服务器摘要 |
+| [GFlowNet](gflownet/README.md) | [best_by_budget.csv](gflownet/best_by_budget.csv) · 6 行 | 1000 | Slurm 数组 2580821 的六份原始摘要及 [6000 条逐次评分](gflownet/calls.csv) |
 
 两表均以 `oracle, seed, budget` 唯一标识一行。任务为 `drd2` 和 `jnk3`，种子为 1000、1001、1002。`budget` 的单位是评分器调用次数，`best` 是截至该次调用观察到的最高 PyTDC 预测活性分数，范围 0–1。生成有效率另存于各自的方法目录。按组长第五轮裁定，ChemBFN 的独立 GP–EI 结果只作定性旁证，三个种子仅作描述性汇总，不与主矩阵 60 格作数值对比。相同种子编号只标识重复实验，各方法的候选分子可能不同。
 
