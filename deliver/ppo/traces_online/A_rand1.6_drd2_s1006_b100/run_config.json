@@ -1,0 +1,19 @@
+{
+  "budget": 100,
+  "n_rounds": 10,
+  "n_candidates": 30,
+  "seed": 1006,
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  },
+  "policy": {
+    "type": "random_latent",
+    "latent_dim": 56,
+    "std": 1.6
+  },
+  "selector": null
+}

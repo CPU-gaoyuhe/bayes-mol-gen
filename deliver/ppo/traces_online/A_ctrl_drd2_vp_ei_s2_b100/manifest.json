@@ -1,0 +1,33 @@
+{
+  "run_id": "A_ctrl_drd2_vp_ei_s2_b100",
+  "seat": "A",
+  "method": "random_latent",
+  "oracle": "ppo:drd2",
+  "budget": 100,
+  "seed": 2,
+  "pool_sha256": "85d3f2c19aaee45765394bbd151c5074f7ae417bd5db65f5780ecc2e74882ff9",
+  "config_sha256": "366c91b598bc7c33245eb6a4d635d09713500ed4035b48b82cf9e7c7da412a3b",
+  "git_commit": "9c1400c8faa70c2dd21f2cd69d58203c10293ee7",
+  "ckpt_sha256": "4295d876648599c01e4cd16864a2ffe409eeab5022f032830866e1e76a026354",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "C:\\Users\\LSH\\Desktop\\计算生物学分组\\bayes-mol-gen\\runs_online\\A_ctrl_drd2_vp_ei_s2_b100\\metrics.json",
+  "trace_path": "C:\\Users\\LSH\\Desktop\\计算生物学分组\\bayes-mol-gen\\runs_online\\A_ctrl_drd2_vp_ei_s2_b100\\trace.jsonl",
+  "note": "online control: vp_ei",
+  "extra": {
+    "status_counts": {
+      "ok": 79,
+      "invalid": 21,
+      "duplicate": 0,
+      "cached": 0,
+      "failed": 0
+    },
+    "rounds": 10
+  }
+}

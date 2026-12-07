@@ -1,0 +1,59 @@
+{
+  "run_id": "A_ppo_smoke_qed_s0_b40",
+  "oracle": "ppo:qed",
+  "seed": 0,
+  "budget": 40,
+  "charged": 40,
+  "best_value": 0.9418406746952632,
+  "best_so_far_auc": 0.9014866808221077,
+  "calls_to_threshold": NaN,
+  "n_events": 49,
+  "status_counts": {
+    "ok": 40,
+    "invalid": 0,
+    "duplicate": 5,
+    "cached": 4,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 256,
+      "charged": 10,
+      "budget_used": 10,
+      "best": 0.9278491794521647,
+      "mean_reward": 0.83520560884579
+    },
+    {
+      "round": 1,
+      "proposed": 256,
+      "charged": 10,
+      "budget_used": 20,
+      "best": 0.9278491794521647,
+      "mean_reward": 0.8180666434398005
+    },
+    {
+      "round": 2,
+      "proposed": 256,
+      "charged": 10,
+      "budget_used": 30,
+      "best": 0.9278491794521647,
+      "mean_reward": 0.8310436115229158
+    },
+    {
+      "round": 3,
+      "proposed": 256,
+      "charged": 10,
+      "budget_used": 40,
+      "best": 0.9418406746952632,
+      "mean_reward": 0.7748692194536184
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

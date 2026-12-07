@@ -1,0 +1,107 @@
+{
+  "run_id": "A_ppo_lr0.1_e0_gsk3b_s1009_b500",
+  "oracle": "ppo:gsk3b",
+  "seed": 1009,
+  "budget": 500,
+  "charged": 500,
+  "best_value": 0.17,
+  "best_so_far_auc": 0.07485,
+  "calls_to_threshold": NaN,
+  "n_events": 945,
+  "status_counts": {
+    "ok": 500,
+    "invalid": 4,
+    "duplicate": 147,
+    "cached": 294,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 50,
+      "best": 0.04,
+      "mean_reward": 0.006363636363636364
+    },
+    {
+      "round": 1,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 100,
+      "best": 0.04,
+      "mean_reward": 0.005588235294117647
+    },
+    {
+      "round": 2,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 150,
+      "best": 0.05,
+      "mean_reward": 0.006933333333333334
+    },
+    {
+      "round": 3,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 200,
+      "best": 0.08,
+      "mean_reward": 0.0075641025641025655
+    },
+    {
+      "round": 4,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 250,
+      "best": 0.08,
+      "mean_reward": 0.012023809523809523
+    },
+    {
+      "round": 5,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 300,
+      "best": 0.08,
+      "mean_reward": 0.006666666666666667
+    },
+    {
+      "round": 6,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 350,
+      "best": 0.08,
+      "mean_reward": 0.009259259259259259
+    },
+    {
+      "round": 7,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 400,
+      "best": 0.1,
+      "mean_reward": 0.0104
+    },
+    {
+      "round": 8,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 450,
+      "best": 0.1,
+      "mean_reward": 0.01017094017094017
+    },
+    {
+      "round": 9,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 500,
+      "best": 0.17,
+      "mean_reward": 0.013458646616541354
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

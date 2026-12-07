@@ -1,0 +1,107 @@
+{
+  "run_id": "A_ppo_lr0.1_e0.01_jnk3_s1005_b100",
+  "oracle": "ppo:jnk3",
+  "seed": 1005,
+  "budget": 100,
+  "charged": 100,
+  "best_value": 0.05,
+  "best_so_far_auc": 0.033699999999999994,
+  "calls_to_threshold": NaN,
+  "n_events": 111,
+  "status_counts": {
+    "ok": 100,
+    "invalid": 0,
+    "duplicate": 2,
+    "cached": 9,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 10,
+      "best": 0.01,
+      "mean_reward": 0.001
+    },
+    {
+      "round": 1,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 20,
+      "best": 0.01,
+      "mean_reward": 0.0
+    },
+    {
+      "round": 2,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 30,
+      "best": 0.04,
+      "mean_reward": 0.005833333333333334
+    },
+    {
+      "round": 3,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 40,
+      "best": 0.04,
+      "mean_reward": 0.0038461538461538464
+    },
+    {
+      "round": 4,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 50,
+      "best": 0.04,
+      "mean_reward": 0.002
+    },
+    {
+      "round": 5,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 60,
+      "best": 0.04,
+      "mean_reward": 0.005
+    },
+    {
+      "round": 6,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 70,
+      "best": 0.04,
+      "mean_reward": 0.007000000000000001
+    },
+    {
+      "round": 7,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 80,
+      "best": 0.04,
+      "mean_reward": 0.006666666666666667
+    },
+    {
+      "round": 8,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 90,
+      "best": 0.05,
+      "mean_reward": 0.009285714285714286
+    },
+    {
+      "round": 9,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 100,
+      "best": 0.05,
+      "mean_reward": 0.015000000000000003
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

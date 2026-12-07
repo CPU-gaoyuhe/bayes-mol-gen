@@ -1,0 +1,107 @@
+{
+  "run_id": "A_rand1_jnk3_s1002_b100",
+  "oracle": "ppo:jnk3",
+  "seed": 1002,
+  "budget": 100,
+  "charged": 100,
+  "best_value": 0.08,
+  "best_so_far_auc": 0.042,
+  "calls_to_threshold": NaN,
+  "n_events": 129,
+  "status_counts": {
+    "ok": 100,
+    "invalid": 0,
+    "duplicate": 5,
+    "cached": 24,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 10,
+      "best": 0.01,
+      "mean_reward": 0.002
+    },
+    {
+      "round": 1,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 20,
+      "best": 0.01,
+      "mean_reward": 0.006
+    },
+    {
+      "round": 2,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 30,
+      "best": 0.02,
+      "mean_reward": 0.006
+    },
+    {
+      "round": 3,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 40,
+      "best": 0.02,
+      "mean_reward": 0.004166666666666667
+    },
+    {
+      "round": 4,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 50,
+      "best": 0.04,
+      "mean_reward": 0.0075
+    },
+    {
+      "round": 5,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 60,
+      "best": 0.05,
+      "mean_reward": 0.008571428571428572
+    },
+    {
+      "round": 6,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 70,
+      "best": 0.08,
+      "mean_reward": 0.007333333333333333
+    },
+    {
+      "round": 7,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 80,
+      "best": 0.08,
+      "mean_reward": 0.009166666666666667
+    },
+    {
+      "round": 8,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 90,
+      "best": 0.08,
+      "mean_reward": 0.0062499999999999995
+    },
+    {
+      "round": 9,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 100,
+      "best": 0.08,
+      "mean_reward": 0.0044444444444444444
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}
