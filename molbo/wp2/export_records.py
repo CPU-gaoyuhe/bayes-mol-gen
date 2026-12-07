@@ -42,6 +42,8 @@ CSV_FIELDS = [
     "best_value", "best_so_far_auc", "charged", "calls_to_threshold",
     # 版本判别：A7 前后 run_id 完全相同、config_sha256 可能相同，只能靠这三列区分。
     "tie_policy", "protocol_revision", "tie_seed",
+    # UQ 维度：同一 strategy 在不同 UQ 下是不同的臂（ucb@ensemble vs ucb@distance）
+    "uq",
     "ckpt_sha256", "env_id", "rdkit", "torch", "cuda", "git_commit", "created_at",
 ]
 

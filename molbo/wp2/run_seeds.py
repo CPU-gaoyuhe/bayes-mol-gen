@@ -50,6 +50,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--label", default="pilot", help="写入汇总的行标签")
     p.add_argument("--allow-partial", action="store_true",
                    help="允许 formal 口径分批跑（只生成中间产物；正式汇总仍强制校验完整种子）")
+    p.add_argument("--uq", nargs="+", default=None,
+                   choices=("ensemble", "distance", "conformal"),
+                   help="透传给 run_pilot：要展开的 UQ 方法（默认 None = run_pilot 自己的默认）")
     p.add_argument("--quiet", action="store_true", help="不打印单 seed 日志")
     return p
 
@@ -66,6 +69,8 @@ def run_one(args, endpoint: str, seed: int, out_root: Path) -> bool:
     if args.hit_threshold is not None:
         argv += ["--hit-threshold", str(args.hit_threshold),
                  "--hit-direction", args.hit_direction]
+    if getattr(args, "uq", None):
+        argv += ["--uq", *args.uq]
     argv += [
         "--out", str(out_root / endpoint / f"s{seed}"),
     ]
@@ -226,7 +231,9 @@ def main(argv=None) -> int:
             if run_one(args, ep, s, out_root):
                 ok += 1
 
-    if args.label == "formal" and not verify_formal(out_root, args):
+    # --allow-partial 是显式的「只生成中间产物」模式：此时汇总必然是部分的，
+    # 不再要求 10 个正式 seed 齐全（否则分批跑永远退出码 3）。
+    if args.label == "formal" and not args.allow_partial and not verify_formal(out_root, args):
         return 3
 
     rows = collect(out_root, args.endpoints, args.seeds, args.label)

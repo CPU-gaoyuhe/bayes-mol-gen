@@ -1,0 +1,43 @@
+{
+  "run_id": "A_wp2_distance_ucb_bbb_martins_s1005_b50",
+  "seat": "A",
+  "method": "wp2_ucb",
+  "oracle": "wp2:bbb_martins",
+  "budget": 50,
+  "seed": 1005,
+  "pool_sha256": "42a0bfe9fa9a91160931e7f44ee879274c9fce5104b8261a77678610622084c9",
+  "config_sha256": "2deff5924a8a2ab751f657f33e960d0177c25078d0b8aa3f80b3e79152093c9b",
+  "git_commit": "db8e37cd381d1ccdb5d9c318fe4794837fcdb996",
+  "ckpt_sha256": "",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "runs_incoming\\A\\wp2_uq_a1\\bbb_martins\\s1005\\A_wp2_distance_ucb_bbb_martins_s1005_b50\\metrics.json",
+  "trace_path": "runs_incoming\\A\\wp2_uq_a1\\bbb_martins\\s1005\\A_wp2_distance_ucb_bbb_martins_s1005_b50\\metrics.json",
+  "note": "WP2 正式（正式划分）；UQ 不可用：{'mc_dropout': '实现未完成（只有契约）', 'evidential': '实现未完成（只有契约）；分类口径待组长确认'}；本次展开 UQ：['ensemble', 'distance', 'conformal']；退化的格：{'distance/mu_top': 'DistanceUQ 的 μ 是训练集标签均值（常数），mu_top 会让全部候选同分，取前 K 完全由平局规则决定 —— 与模型无关，故不跑', 'distance/calibrated_ucb': '对常数预测做 σ 校准语义弱且不增加信息，故不跑', 'conformal/mu_top': 'conformal 只改 σ 不改 μ，mu_top 与 ensemble 臂重复', 'conformal/ucb': '未校准的 ucb 属于 ensemble 臂，避免重复'}；WP2 为离线标注预算问题，budget 记为本轮的标注预算 K",
+  "extra": {
+    "strategy": "ucb",
+    "task": "classification",
+    "uq_available": {
+      "ensemble": null,
+      "conformal": null,
+      "distance": null,
+      "mc_dropout": "实现未完成（只有契约）",
+      "evidential": "实现未完成（只有契约）；分类口径待组长确认"
+    },
+    "pool_fingerprint_scheme": "split_v1",
+    "beta_selected": 0.5,
+    "beta_selected_on": "calib",
+    "beta_insensitive": false,
+    "endpoint": "bbb_martins",
+    "uq": "distance",
+    "tie_policy": "seeded",
+    "protocol_revision": "A7",
+    "tie_seed": 1005
+  }
+}

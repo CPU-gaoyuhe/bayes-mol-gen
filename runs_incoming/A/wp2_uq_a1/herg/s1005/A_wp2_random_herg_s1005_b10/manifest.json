@@ -1,0 +1,43 @@
+{
+  "run_id": "A_wp2_random_herg_s1005_b10",
+  "seat": "A",
+  "method": "wp2_random",
+  "oracle": "wp2:herg",
+  "budget": 10,
+  "seed": 1005,
+  "pool_sha256": "408311b8fc9a32bfe9b67eeabacb24ed6d7a74a06f3772f5e73bbd62917df53c",
+  "config_sha256": "0a5e14d51758395d0d41cc2eb29bc7bf22cb012594c8fdd3d864f69ed1485c4c",
+  "git_commit": "db8e37cd381d1ccdb5d9c318fe4794837fcdb996",
+  "ckpt_sha256": "",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "runs_incoming\\A\\wp2_uq_a1\\herg\\s1005\\A_wp2_random_herg_s1005_b10\\metrics.json",
+  "trace_path": "runs_incoming\\A\\wp2_uq_a1\\herg\\s1005\\A_wp2_random_herg_s1005_b10\\metrics.json",
+  "note": "WP2 正式（正式划分）；UQ 不可用：{'mc_dropout': '实现未完成（只有契约）', 'evidential': '实现未完成（只有契约）；分类口径待组长确认'}；本次展开 UQ：['ensemble', 'distance', 'conformal']；退化的格：{'distance/mu_top': 'DistanceUQ 的 μ 是训练集标签均值（常数），mu_top 会让全部候选同分，取前 K 完全由平局规则决定 —— 与模型无关，故不跑', 'distance/calibrated_ucb': '对常数预测做 σ 校准语义弱且不增加信息，故不跑', 'conformal/mu_top': 'conformal 只改 σ 不改 μ，mu_top 与 ensemble 臂重复', 'conformal/ucb': '未校准的 ucb 属于 ensemble 臂，避免重复'}；WP2 为离线标注预算问题，budget 记为本轮的标注预算 K",
+  "extra": {
+    "strategy": "random",
+    "task": "classification",
+    "uq_available": {
+      "ensemble": null,
+      "conformal": null,
+      "distance": null,
+      "mc_dropout": "实现未完成（只有契约）",
+      "evidential": "实现未完成（只有契约）；分类口径待组长确认"
+    },
+    "pool_fingerprint_scheme": "split_v1",
+    "beta_selected": 0.5,
+    "beta_selected_on": "calib",
+    "beta_insensitive": false,
+    "endpoint": "herg",
+    "uq": "na",
+    "tie_policy": "seeded",
+    "protocol_revision": "A7",
+    "tie_seed": 1005
+  }
+}

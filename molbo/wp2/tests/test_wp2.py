@@ -380,5 +380,51 @@ class TestTieBreakRuleA7(unittest.TestCase):
         self.assertTrue(np.array_equal(order, np.array([0, 1, 2])))
 
 
+
+
+class TestUQArmPlan(unittest.TestCase):
+    """A-1：UQ 维度展开计划（纯函数，不跑模型）。"""
+
+    def setUp(self) -> None:
+        from molbo.wp2.run_pilot import plan_uq_arms
+
+        self.plan = plan_uq_arms
+
+    def test_default_matches_a7(self):
+        """默认 ensemble+conformal 必须恰好给出 A7 的 4 个臂，不多不少。"""
+        plan, _ = self.plan(["ensemble", "conformal"])
+        self.assertEqual(
+            plan,
+            [("na", "random"), ("ensemble", "mu_top"),
+             ("ensemble", "ucb"), ("conformal", "calibrated_ucb")],
+        )
+
+    def test_random_appears_once(self):
+        """random 与 UQ 无关，三个 UQ 全开也只能出现一次。"""
+        plan, _ = self.plan(["ensemble", "distance", "conformal"])
+        self.assertEqual(sum(1 for u, s in plan if s == "random"), 1)
+
+    def test_distance_adds_ucb_arm(self):
+        plan, _ = self.plan(["ensemble", "distance", "conformal"])
+        self.assertIn(("distance", "ucb"), plan)
+
+    def test_mu_top_distance_is_excluded_with_reason(self):
+        """mu_top@distance 必须被排除，且理由可读（μ 为常数）。"""
+        plan, skipped = self.plan(["ensemble", "distance", "conformal"])
+        self.assertNotIn(("distance", "mu_top"), plan)
+        self.assertIn("distance/mu_top", skipped)
+        self.assertIn("常数", skipped["distance/mu_top"])
+
+    def test_conformal_only_owns_calibrated_ucb(self):
+        """conformal 是校准器，不该重复产出 mu_top/ucb 臂。"""
+        plan, skipped = self.plan(["conformal"])
+        self.assertEqual(plan, [("na", "random"), ("conformal", "calibrated_ucb")])
+        self.assertIn("conformal/mu_top", skipped)
+
+    def test_unknown_uq_rejected(self):
+        with self.assertRaises(ValueError):
+            self.plan(["nope"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
