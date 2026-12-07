@@ -1,7 +1,9 @@
-# --- 数据与产物：不进 git（体积大、机器相关，走共享网盘 + sha256）---
+# --- 数据与产物：不进 git（体积大、机器相关）---
 runs/
-runs_online/        # 在线/PPO 的 run（组长 v1 §5：与池化 runs/ 物理隔离）
-pools/*             # 池本体走共享网盘；仅身份清单入库（见 pools/README.md）
+# 在线/PPO 的 run（组长 v1 §5：与池化 runs/ 物理隔离）
+runs_online/
+# 候选池（7.4 MB）直接入库，clone 即可校验；parquet 例外见下
+pools/*
 !pools/MANIFEST.sha256
 !pools/README.md
 ckpt/
@@ -10,6 +12,8 @@ data/
 *.tar.gz
 *.zip
 *.parquet
+# 5 个候选池入库（共 7.4 MB）；run 的 metrics.parquet 仍排除
+!pools/*.parquet
 *.npz
 *.pkl
 *.pth
