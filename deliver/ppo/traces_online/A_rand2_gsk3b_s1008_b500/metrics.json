@@ -1,0 +1,107 @@
+{
+  "run_id": "A_rand2_gsk3b_s1008_b500",
+  "oracle": "ppo:gsk3b",
+  "seed": 1008,
+  "budget": 500,
+  "charged": 500,
+  "best_value": 0.18,
+  "best_so_far_auc": 0.14508999999999997,
+  "calls_to_threshold": NaN,
+  "n_events": 651,
+  "status_counts": {
+    "ok": 500,
+    "invalid": 15,
+    "duplicate": 18,
+    "cached": 118,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 50,
+      "best": 0.08,
+      "mean_reward": 0.0128
+    },
+    {
+      "round": 1,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 100,
+      "best": 0.08,
+      "mean_reward": 0.00981818181818182
+    },
+    {
+      "round": 2,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 150,
+      "best": 0.08,
+      "mean_reward": 0.007222222222222223
+    },
+    {
+      "round": 3,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 200,
+      "best": 0.18,
+      "mean_reward": 0.01
+    },
+    {
+      "round": 4,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 250,
+      "best": 0.18,
+      "mean_reward": 0.013272727272727276
+    },
+    {
+      "round": 5,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 300,
+      "best": 0.18,
+      "mean_reward": 0.007627118644067798
+    },
+    {
+      "round": 6,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 350,
+      "best": 0.18,
+      "mean_reward": 0.012948717948717948
+    },
+    {
+      "round": 7,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 400,
+      "best": 0.18,
+      "mean_reward": 0.008194444444444445
+    },
+    {
+      "round": 8,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 450,
+      "best": 0.18,
+      "mean_reward": 0.008421052631578947
+    },
+    {
+      "round": 9,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 500,
+      "best": 0.18,
+      "mean_reward": 0.01194805194805195
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

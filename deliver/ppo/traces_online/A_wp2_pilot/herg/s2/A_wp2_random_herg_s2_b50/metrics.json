@@ -1,0 +1,50 @@
+{
+  "run_id": "A_wp2_random_herg_s2_b50",
+  "strategy": "random",
+  "endpoint": "herg",
+  "oracle": "wp2:herg",
+  "task": "classification",
+  "seed": 2,
+  "k": 50,
+  "cell": {
+    "k": 50,
+    "n_evaluable": 131,
+    "n_hits": 33,
+    "hit_rate": 0.66,
+    "enrichment_factor": 0.8913402061855671,
+    "cost_per_hit": 1.5151515151515151,
+    "precision_at_k": 0.66,
+    "recall_at_k": 0.3402061855670103,
+    "zero_hit": 0
+  },
+  "aurc": 0.3131684972845343,
+  "aurc_random": 0.2595419847328244,
+  "excess_aurc": 0.05362651255170986,
+  "base_rate": 0.7404580152671756,
+  "ef_ceiling": 1.3505154639175259,
+  "n_positives": 97,
+  "n_evaluable": 131,
+  "n_conflict_rows": 6,
+  "n_conflict_train": 0,
+  "n_conflict_test": 0,
+  "n_conflict_calib": 6,
+  "split": "configs\\splits\\herg.json",
+  "beta": 0.5,
+  "beta_selection": {
+    "beta": 0.5,
+    "on": "calib",
+    "insensitive": false,
+    "spread": 0.14405945567017958,
+    "best_on_calib": 0.5,
+    "aurc_by_beta": {
+      "0.5": 0.10078101296745877,
+      "1.0": 0.2126659357102623,
+      "2.0": 0.24484046863763834
+    }
+  },
+  "alpha": 0.1,
+  "calibration": {
+    "kind": "isotonic",
+    "note": "分类：isotonic 校准概率，sigma=sqrt(p(1-p))"
+  }
+}

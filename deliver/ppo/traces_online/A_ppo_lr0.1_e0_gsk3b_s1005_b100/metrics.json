@@ -1,0 +1,107 @@
+{
+  "run_id": "A_ppo_lr0.1_e0_gsk3b_s1005_b100",
+  "oracle": "ppo:gsk3b",
+  "seed": 1005,
+  "budget": 100,
+  "charged": 100,
+  "best_value": 0.07,
+  "best_so_far_auc": 0.06645000000000004,
+  "calls_to_threshold": NaN,
+  "n_events": 174,
+  "status_counts": {
+    "ok": 100,
+    "invalid": 0,
+    "duplicate": 18,
+    "cached": 56,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 10,
+      "best": 0.04,
+      "mean_reward": 0.007000000000000001
+    },
+    {
+      "round": 1,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 20,
+      "best": 0.07,
+      "mean_reward": 0.009
+    },
+    {
+      "round": 2,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 30,
+      "best": 0.07,
+      "mean_reward": 0.005833333333333334
+    },
+    {
+      "round": 3,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 40,
+      "best": 0.07,
+      "mean_reward": 0.011333333333333336
+    },
+    {
+      "round": 4,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 50,
+      "best": 0.07,
+      "mean_reward": 0.011578947368421053
+    },
+    {
+      "round": 5,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 60,
+      "best": 0.07,
+      "mean_reward": 0.006428571428571428
+    },
+    {
+      "round": 6,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 70,
+      "best": 0.07,
+      "mean_reward": 0.0055
+    },
+    {
+      "round": 7,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 80,
+      "best": 0.07,
+      "mean_reward": 0.005416666666666667
+    },
+    {
+      "round": 8,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 90,
+      "best": 0.07,
+      "mean_reward": 0.010000000000000002
+    },
+    {
+      "round": 9,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 100,
+      "best": 0.07,
+      "mean_reward": 0.008928571428571428
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

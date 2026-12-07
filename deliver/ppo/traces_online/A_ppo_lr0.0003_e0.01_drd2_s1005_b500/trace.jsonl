@@ -1,0 +1,10 @@
+{"round": 0, "proposed": 150, "charged": 50, "budget_used": 50, "best": 0.03743790349450794, "mean_reward": 0.0028348617486651214}
+{"round": 1, "proposed": 150, "charged": 50, "budget_used": 100, "best": 0.08779486894052564, "mean_reward": 0.0033980575998415414}
+{"round": 2, "proposed": 150, "charged": 50, "budget_used": 150, "best": 0.08779486894052564, "mean_reward": 0.0029416760625818363}
+{"round": 3, "proposed": 150, "charged": 50, "budget_used": 200, "best": 0.08779486894052564, "mean_reward": 0.0034702536694234654}
+{"round": 4, "proposed": 150, "charged": 50, "budget_used": 250, "best": 0.08779486894052564, "mean_reward": 0.002820848748838109}
+{"round": 5, "proposed": 150, "charged": 50, "budget_used": 300, "best": 0.08779486894052564, "mean_reward": 0.005821846581793475}
+{"round": 6, "proposed": 150, "charged": 50, "budget_used": 350, "best": 0.08779486894052564, "mean_reward": 0.0030066077984288297}
+{"round": 7, "proposed": 150, "charged": 42, "budget_used": 392, "best": 0.1315131703488153, "mean_reward": 0.004485177972035265}
+{"round": 8, "proposed": 150, "charged": 45, "budget_used": 437, "best": 0.1315131703488153, "mean_reward": 0.0037476113109739034}
+{"round": 9, "proposed": 150, "charged": 35, "budget_used": 472, "best": 0.1315131703488153, "mean_reward": 0.004394948860188615}

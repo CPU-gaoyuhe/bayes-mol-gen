@@ -1,0 +1,154 @@
+{
+  "tolerance": 1e-06,
+  "n_sample": 110,
+  "n_invalid": 10,
+  "machines": {
+    "E1": "deliver/interop/reference_scores.csv（组长归档）",
+    "E3": "deliver/B/environment/scores.csv（B 席归档）",
+    "E2-now": "本机当前环境重算（不是历史 E2 的身份记录）"
+  },
+  "historical_E2_identity": "molbo\\wp2\\证据\\interop_report_E2.json",
+  "comparisons": {
+    "E1 vs E3": {
+      "qed": {
+        "pair": "E1 vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 4.994893387788579e-13,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": false
+      },
+      "logp_sa": {
+        "pair": "E1 vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 4.671818487622659e-12,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": false
+      },
+      "drd2": {
+        "pair": "E1 vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 2.778333119124454e-13,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      },
+      "jnk3": {
+        "pair": "E1 vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      },
+      "gsk3b": {
+        "pair": "E1 vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      }
+    },
+    "E2-now vs E1": {
+      "qed": {
+        "pair": "E2-now vs E1",
+        "nan_mask_match": true,
+        "max_abs_diff": 4.994893387788579e-13,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": false
+      },
+      "logp_sa": {
+        "pair": "E2-now vs E1",
+        "nan_mask_match": true,
+        "max_abs_diff": 4.671818487622659e-12,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": false
+      },
+      "drd2": {
+        "pair": "E2-now vs E1",
+        "nan_mask_match": true,
+        "max_abs_diff": 2.778333119124454e-13,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      },
+      "jnk3": {
+        "pair": "E2-now vs E1",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      },
+      "gsk3b": {
+        "pair": "E2-now vs E1",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      }
+    },
+    "E2-now vs E3": {
+      "qed": {
+        "pair": "E2-now vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 1.1102230246251565e-16,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": false
+      },
+      "logp_sa": {
+        "pair": "E2-now vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": false
+      },
+      "drd2": {
+        "pair": "E2-now vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      },
+      "jnk3": {
+        "pair": "E2-now vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      },
+      "gsk3b": {
+        "pair": "E2-now vs E3",
+        "nan_mask_match": true,
+        "max_abs_diff": 0.0,
+        "n_drift_gt_1e-6": 0,
+        "drift_rows": [],
+        "within_1e-6": true,
+        "strict_oracle": true
+      }
+    }
+  }
+}

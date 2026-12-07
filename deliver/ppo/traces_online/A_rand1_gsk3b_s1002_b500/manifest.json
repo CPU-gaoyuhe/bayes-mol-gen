@@ -1,0 +1,33 @@
+{
+  "run_id": "A_rand1_gsk3b_s1002_b500",
+  "seat": "A",
+  "method": "random_latent",
+  "oracle": "ppo:gsk3b",
+  "budget": 500,
+  "seed": 1002,
+  "pool_sha256": "e95cd590e1097eb40b56cb586cfd2298e81a46f0b3eebe4afbb72c349ee6a3dc",
+  "config_sha256": "9e9aa1abfeca6ea65713f4cb715c37caf5901cbe8a0c1d1eb9a7b40721005a34",
+  "git_commit": "59c54ab679201bec9dbd167cd9927621cb691cb3",
+  "ckpt_sha256": "4295d876648599c01e4cd16864a2ffe409eeab5022f032830866e1e76a026354",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "C:\\Users\\LSH\\Desktop\\计算生物学分组\\bayes-mol-gen\\runs_online\\A_rand1_gsk3b_s1002_b500\\metrics.json",
+  "trace_path": "C:\\Users\\LSH\\Desktop\\计算生物学分组\\bayes-mol-gen\\runs_online\\A_rand1_gsk3b_s1002_b500\\trace.jsonl",
+  "note": "PPO-latent 正式网格；候选来自 VAE 先验采样",
+  "extra": {
+    "status_counts": {
+      "ok": 466,
+      "invalid": 3,
+      "duplicate": 229,
+      "cached": 446,
+      "failed": 0
+    },
+    "rounds": 10
+  }
+}

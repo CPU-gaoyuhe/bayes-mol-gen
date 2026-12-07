@@ -1,0 +1,27 @@
+{
+  "budget": 500,
+  "n_rounds": 10,
+  "n_candidates": 150,
+  "seed": 1003,
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  },
+  "policy": {
+    "type": "ppo_latent",
+    "latent_dim": 56,
+    "lr": 0.1,
+    "clip": 0.2,
+    "epochs": 2,
+    "minibatch": 64,
+    "entropy_coef": 0.0,
+    "seed": 1003,
+    "device": "cuda",
+    "updates": 0,
+    "n_params": 112
+  },
+  "selector": null
+}

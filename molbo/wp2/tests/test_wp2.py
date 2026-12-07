@@ -380,5 +380,63 @@ class TestTieBreakRuleA7(unittest.TestCase):
         self.assertTrue(np.array_equal(order, np.array([0, 1, 2])))
 
 
+
+
+class TestUQArmPlan(unittest.TestCase):
+    """A-1：UQ 维度展开计划（纯函数，不跑模型）。"""
+
+    def setUp(self) -> None:
+        from molbo.wp2.run_pilot import plan_uq_arms
+
+        self.plan = plan_uq_arms
+
+    def test_default_matches_a7(self):
+        """默认 ensemble+conformal 必须覆盖 A7 的 4 个臂（random/mu_top/ucb/calibrated_ucb）。"""
+        plan, _ = self.plan(["ensemble", "conformal"])
+        strategies = {s for _, s in plan}
+        self.assertEqual(strategies, {"random", "mu_top", "ucb", "calibrated_ucb"})
+        # 分类端点的 conformal 是 isotonic 且改 μ，所以 mu_top@conformal 是独立臂
+        self.assertIn(("conformal", "mu_top"), plan)
+
+    def test_random_appears_once(self):
+        """random 与 UQ 无关，三个 UQ 全开也只能出现一次。"""
+        plan, _ = self.plan(["ensemble", "distance", "conformal"])
+        self.assertEqual(sum(1 for u, s in plan if s == "random"), 1)
+
+    def test_distance_adds_ucb_arm(self):
+        plan, _ = self.plan(["ensemble", "distance", "conformal"])
+        self.assertIn(("distance", "ucb"), plan)
+
+    def test_conformal_mu_top_is_independent_arm(self):
+        """分类端点的校准改 μ，所以 mu_top@conformal 不等于 mu_top@ensemble。"""
+        plan, _ = self.plan(["ensemble", "conformal"])
+        self.assertIn(("conformal", "mu_top"), plan)
+
+    def test_conformal_ucb_is_duplicate_of_calibrated_ucb(self):
+        """ucb 与 calibrated_ucb 函数体相同，只保留后者。"""
+        plan, skipped = self.plan(["conformal"])
+        self.assertNotIn(("conformal", "ucb"), plan)
+        self.assertIn("conformal/ucb", skipped)
+
+    def test_mu_top_distance_is_excluded_with_reason(self):
+        """mu_top@distance 必须被排除，且理由可读（μ 为常数）。"""
+        plan, skipped = self.plan(["ensemble", "distance", "conformal"])
+        self.assertNotIn(("distance", "mu_top"), plan)
+        self.assertIn("distance/mu_top", skipped)
+        self.assertIn("常数", skipped["distance/mu_top"])
+
+    def test_conformal_owns_two_arms(self):
+        """conformal 只产出 mu_top 与 calibrated_ucb 两臂（ucb 与后者重复）。"""
+        plan, _ = self.plan(["conformal"])
+        self.assertEqual(
+            plan,
+            [("na", "random"), ("conformal", "mu_top"), ("conformal", "calibrated_ucb")],
+        )
+
+    def test_unknown_uq_rejected(self):
+        with self.assertRaises(ValueError):
+            self.plan(["nope"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

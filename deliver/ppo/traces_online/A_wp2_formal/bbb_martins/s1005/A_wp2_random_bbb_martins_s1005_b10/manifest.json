@@ -1,0 +1,39 @@
+{
+  "run_id": "A_wp2_random_bbb_martins_s1005_b10",
+  "seat": "A",
+  "method": "wp2_random",
+  "oracle": "wp2:bbb_martins",
+  "budget": 10,
+  "seed": 1005,
+  "pool_sha256": "42a0bfe9fa9a91160931e7f44ee879274c9fce5104b8261a77678610622084c9",
+  "config_sha256": "41e908a4571a6fe8f4c6f77d453c472b563fc83bdae7faf7e0aef1f8e2c92185",
+  "git_commit": "94af8bd3063ba1f7ab63b9e46f20d7187f75c3df",
+  "ckpt_sha256": "",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "runs_online\\A_wp2_formal\\bbb_martins\\s1005\\A_wp2_random_bbb_martins_s1005_b10\\metrics.json",
+  "trace_path": "runs_online\\A_wp2_formal\\bbb_martins\\s1005\\A_wp2_random_bbb_martins_s1005_b10\\metrics.json",
+  "note": "WP2 先导（正式划分）；UQ 不可用：{'mc_dropout': '实现未完成（只有契约）', 'evidential': '实现未完成（只有契约）；分类口径待组长确认'}；WP2 为离线标注预算问题，budget 记为本轮的标注预算 K",
+  "extra": {
+    "strategy": "random",
+    "task": "classification",
+    "uq_available": {
+      "ensemble": null,
+      "conformal": null,
+      "distance": null,
+      "mc_dropout": "实现未完成（只有契约）",
+      "evidential": "实现未完成（只有契约）；分类口径待组长确认"
+    },
+    "pool_fingerprint_scheme": "split_v1",
+    "beta_selected": 0.5,
+    "beta_selected_on": "calib",
+    "beta_insensitive": false,
+    "endpoint": "bbb_martins"
+  }
+}

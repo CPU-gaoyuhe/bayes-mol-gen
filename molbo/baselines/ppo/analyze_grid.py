@@ -6,6 +6,17 @@
 3. best_value 与 best_so_far_auc 的一致性
 4. lr 敏感性（三个 lr 的排序是否因 oracle 而变）
 5. 熵对照（entropy=0 vs 0.01）
+
+⚠ 口径警告：本脚本的 ``best_so_far_auc`` 直接取 ``metrics.json`` 里的原值，
+其分母是**各 run 自身的计费长度**（实测 461–487，而名义预算是 500）。
+因此：
+
+- 本脚本的数字**只能在同一 run 内部纵向读**（如"某配置随预算怎么变"），
+- **禁止**用它做跨方法比较 —— 不同方法的计费长度不同，AUC 不在同一预算上。
+
+要做跨方法比较请用 :mod:`molbo.baselines.ppo.common_budget`：
+它把组内所有 run 截断到共同计费数 K，再重算 best 与 AUC。
+两者结论不一致时，以 ``common_budget`` 为准（它是事后敏感性分析，须标注"事后"）。
 """
 
 from __future__ import annotations
@@ -113,7 +124,8 @@ def main():
                       f"best 中位差={st.median(db):+.4f} 胜/平/负={w}/{t}/{l} | auc 中位差={st.median(da):+.4f}")
 
     # ---------- 3 best vs auc ----------
-    print(f"\n{'='*78}\nbest_value 与 best_so_far_auc 的一致性\n{'='*78}")
+    print(f"\n{'='*78}\nbest_value 与 best_so_far_auc 的一致性"
+          f"（AUC 分母为各 run 自身计费长度，禁止跨方法比较）\n{'='*78}")
     for orc in oracles:
         for bud in budgets:
             sub = [r for r in rows if r["oracle"] == orc and r["budget"] == bud]

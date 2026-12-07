@@ -1,0 +1,107 @@
+{
+  "run_id": "A_ppo_lr0.0003_e0.01_drd2_s1009_b500",
+  "oracle": "ppo:drd2",
+  "seed": 1009,
+  "budget": 500,
+  "charged": 439,
+  "best_value": 0.43306671772448785,
+  "best_so_far_auc": 0.29135321248468354,
+  "calls_to_threshold": NaN,
+  "n_events": 1175,
+  "status_counts": {
+    "ok": 439,
+    "invalid": 3,
+    "duplicate": 261,
+    "cached": 472,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 50,
+      "best": 0.024902558730628258,
+      "mean_reward": 0.002392657671466311
+    },
+    {
+      "round": 1,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 100,
+      "best": 0.08779486894052564,
+      "mean_reward": 0.004145583439386492
+    },
+    {
+      "round": 2,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 150,
+      "best": 0.08779486894052564,
+      "mean_reward": 0.0031315525661734698
+    },
+    {
+      "round": 3,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 200,
+      "best": 0.43306671772448785,
+      "mean_reward": 0.009181046581162346
+    },
+    {
+      "round": 4,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 250,
+      "best": 0.43306671772448785,
+      "mean_reward": 0.0027560976768724087
+    },
+    {
+      "round": 5,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 300,
+      "best": 0.43306671772448785,
+      "mean_reward": 0.005502144776766048
+    },
+    {
+      "round": 6,
+      "proposed": 150,
+      "charged": 33,
+      "budget_used": 333,
+      "best": 0.43306671772448785,
+      "mean_reward": 0.0028652426159361346
+    },
+    {
+      "round": 7,
+      "proposed": 150,
+      "charged": 35,
+      "budget_used": 368,
+      "best": 0.43306671772448785,
+      "mean_reward": 0.0037736813365143213
+    },
+    {
+      "round": 8,
+      "proposed": 150,
+      "charged": 31,
+      "budget_used": 399,
+      "best": 0.43306671772448785,
+      "mean_reward": 0.0017821445775428456
+    },
+    {
+      "round": 9,
+      "proposed": 150,
+      "charged": 40,
+      "budget_used": 439,
+      "best": 0.43306671772448785,
+      "mean_reward": 0.0028308459034249007
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

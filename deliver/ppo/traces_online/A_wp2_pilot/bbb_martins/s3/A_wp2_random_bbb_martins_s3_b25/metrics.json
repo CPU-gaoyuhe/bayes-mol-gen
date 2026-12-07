@@ -1,0 +1,50 @@
+{
+  "run_id": "A_wp2_random_bbb_martins_s3_b25",
+  "strategy": "random",
+  "endpoint": "bbb_martins",
+  "oracle": "wp2:bbb_martins",
+  "task": "classification",
+  "seed": 3,
+  "k": 25,
+  "cell": {
+    "k": 25,
+    "n_evaluable": 405,
+    "n_hits": 22,
+    "hit_rate": 0.88,
+    "enrichment_factor": 1.157142857142857,
+    "cost_per_hit": 1.1363636363636365,
+    "precision_at_k": 0.88,
+    "recall_at_k": 0.07142857142857142,
+    "zero_hit": 0
+  },
+  "aurc": 0.21383565854405887,
+  "aurc_random": 0.23950617283950615,
+  "excess_aurc": -0.025670514295447283,
+  "base_rate": 0.7604938271604939,
+  "ef_ceiling": 1.3149350649350648,
+  "n_positives": 308,
+  "n_evaluable": 405,
+  "n_conflict_rows": 22,
+  "n_conflict_train": 19,
+  "n_conflict_test": 3,
+  "n_conflict_calib": 0,
+  "split": "configs\\splits\\bbb_martins.json",
+  "beta": 0.5,
+  "beta_selection": {
+    "beta": 0.5,
+    "on": "calib",
+    "insensitive": false,
+    "spread": 0.14864713799924495,
+    "best_on_calib": 0.5,
+    "aurc_by_beta": {
+      "0.5": 0.09474136363387523,
+      "1.0": 0.12279854716405184,
+      "2.0": 0.24338850163312017
+    }
+  },
+  "alpha": 0.1,
+  "calibration": {
+    "kind": "isotonic",
+    "note": "分类：isotonic 校准概率，sigma=sqrt(p(1-p))"
+  }
+}

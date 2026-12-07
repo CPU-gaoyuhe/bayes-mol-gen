@@ -1,0 +1,39 @@
+{
+  "run_id": "A_wp2_ucb_herg_s1003_b50",
+  "seat": "A",
+  "method": "wp2_ucb",
+  "oracle": "wp2:herg",
+  "budget": 50,
+  "seed": 1003,
+  "pool_sha256": "408311b8fc9a32bfe9b67eeabacb24ed6d7a74a06f3772f5e73bbd62917df53c",
+  "config_sha256": "ecbed38523f98f144661e5d53fbaacdf58d4222c22942752bed35fb7e3ae1d12",
+  "git_commit": "94af8bd3063ba1f7ab63b9e46f20d7187f75c3df",
+  "ckpt_sha256": "",
+  "env_id": "E2",
+  "host": "LAPTOP-2IFFFAFB",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "rdkit": "2023.09.6",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "status": "ok",
+  "created_at": "",
+  "metrics_path": "runs_online\\A_wp2_formal\\herg\\s1003\\A_wp2_ucb_herg_s1003_b50\\metrics.json",
+  "trace_path": "runs_online\\A_wp2_formal\\herg\\s1003\\A_wp2_ucb_herg_s1003_b50\\metrics.json",
+  "note": "WP2 先导（正式划分）；UQ 不可用：{'mc_dropout': '实现未完成（只有契约）', 'evidential': '实现未完成（只有契约）；分类口径待组长确认'}；WP2 为离线标注预算问题，budget 记为本轮的标注预算 K",
+  "extra": {
+    "strategy": "ucb",
+    "task": "classification",
+    "uq_available": {
+      "ensemble": null,
+      "conformal": null,
+      "distance": null,
+      "mc_dropout": "实现未完成（只有契约）",
+      "evidential": "实现未完成（只有契约）；分类口径待组长确认"
+    },
+    "pool_fingerprint_scheme": "split_v1",
+    "beta_selected": 0.5,
+    "beta_selected_on": "calib",
+    "beta_insensitive": false,
+    "endpoint": "herg"
+  }
+}

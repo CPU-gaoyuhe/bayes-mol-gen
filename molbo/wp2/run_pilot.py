@@ -43,10 +43,64 @@ from .splits import (
 from .uq import ConformalCalibrator, EnsembleUQ, IsotonicCalibrator, available
 
 
+#: UQ 方法 → 该 UQ 下有定义的选点臂。
+#: ``random`` 与 UQ 无关，全局只跑一次（uq 记 ``na``）。
+UQ_ARMS = {
+    "ensemble": ("mu_top", "ucb"),
+    "distance": ("ucb",),
+    # ⚠ 分类端点的 "conformal" 实际是 **isotonic**，且它改的是 μ
+    # （mu_cal = iso.apply(mu)，σ = sqrt(p(1-p)) 再由 μ 推出）。
+    # 所以 mu_top@conformal 与 mu_top@ensemble 并不重复，必须单独跑。
+    "conformal": ("mu_top", "calibrated_ucb"),
+}
+
+#: 结构退化格：(uq, 策略) → 原因。不跑，但要在 note 里留痕。
+UQ_DEGENERATE = {
+    ("distance", "mu_top"):
+        "DistanceUQ 的 μ 是训练集标签均值（常数），mu_top 会让全部候选同分，"
+        "取前 K 完全由平局规则决定 —— 与模型无关，故不跑",
+    ("distance", "calibrated_ucb"):
+        "对常数预测做 σ 校准语义弱且不增加信息，故不跑",
+    ("conformal", "ucb"):
+        "ucb 与 calibrated_ucb 的函数体完全相同（score = μ + βσ），"
+        "只是入参命名不同；calibrated_ucb 已覆盖该格",
+}
+
+UQ_DEFAULT = ["ensemble", "conformal"]
+
 #: 平局打破规则。A7（2026-12-06）起统一为 seeded；此前交付的记录是 row_order。
 #: 两者 run_id 相同但结果不同，必须靠这个字段 + protocol_revision 区分版本。
 TIE_POLICY = "seeded"
 PROTOCOL_REVISION = "A7"
+
+
+def plan_uq_arms(uq_list: list[str]) -> tuple[list[tuple[str, str]], dict[str, str]]:
+    """把 UQ 列表展开成 (uq, 策略) 计划，并给出被跳过的退化格。
+
+    纯函数，不碰模型，便于单测。规则见 ``UQ_ARMS`` / ``UQ_DEGENERATE``：
+
+    - ``random`` 与 UQ 无关，计划里固定出现一次，uq 记为 ``na``；
+    - 每个 UQ 只产生它有定义的臂（``distance`` 只有 ``ucb``）。
+
+    返回 ``(计划, 跳过说明)``；计划里 ``("na", "random")`` 恒排第一。
+    """
+    plan: list[tuple[str, str]] = [("na", "random")]
+    skipped: dict[str, str] = {}
+    for uq_name in uq_list:
+        if uq_name not in UQ_ARMS:
+            raise ValueError(f"未知 UQ {uq_name!r}，可选 {sorted(UQ_ARMS)}")
+        for strat in UQ_ARMS[uq_name]:
+            key = f"{uq_name}/{strat}"
+            if (uq_name, strat) in UQ_DEGENERATE:
+                skipped[key] = UQ_DEGENERATE[(uq_name, strat)]
+                continue
+            plan.append((uq_name, strat))
+    # 被 UQ_ARMS 排除、但在 UQ_DEGENERATE 里有正式理由的格，也一并报告，
+    # 避免「为什么没跑」只存在于报告里、代码里看不到。
+    for (uq_name, strat), why in UQ_DEGENERATE.items():
+        if uq_name in uq_list and strat not in UQ_ARMS[uq_name]:
+            skipped[f"{uq_name}/{strat}"] = why
+    return plan, skipped
 
 
 def _git_commit() -> str:
@@ -101,6 +155,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="不给则在校准集上按 AURC 选（组长裁定），选定后冻结",
     )
     p.add_argument("--alpha", type=float, default=0.1, help="conformal 目标误差率")
+    p.add_argument(
+        "--uq", nargs="+", default=list(UQ_DEFAULT),
+        choices=("ensemble", "distance", "conformal"),
+        help="要展开的 UQ 方法。默认 ensemble+conformal 与 A7 口径完全等价；"
+             "加 distance 会额外产生 ucb@distance 臂（新颖度驱动）。",
+    )
     p.add_argument("--members", type=int, default=5)
     p.add_argument("--hit-threshold", type=float, default=None, help="回归端点的命中阈值")
     p.add_argument("--hit-direction", default="ge", choices=("ge", "le"))
@@ -278,45 +338,78 @@ def main(argv=None) -> int:
     env = _env_fingerprint()
     commit = _git_commit()
 
-    selector_orders = {}
+    # ---- UQ 维度：每种 UQ 给出自己的 (mu, sigma)，再套该 UQ 下有定义的臂 ----
+    from .uq import DistanceUQ  # 局部导入，避免无谓的 sklearn 依赖链
+
+    uq_fits: dict[str, tuple] = {}
+    for uq_name in args.uq:
+        if uq_name == "ensemble":
+            uq_fits["ensemble"] = (fit_te.mu, fit_te.sigma)
+        elif uq_name == "conformal":
+            uq_fits["conformal"] = (mu_cal, sigma_cal)
+        elif uq_name == "distance":
+            dist = DistanceUQ(Xtr.astype(np.uint8), ytr).fit(Xtr, ytr).predict(Xte)
+            uq_fits["distance"] = (dist.mu, dist.sigma)
+
+    plan, uq_skipped = plan_uq_arms(list(args.uq))
+    selector_orders: dict[tuple[str, str], "np.ndarray"] = {}
+
+    # random 与 UQ 无关：全局只跑一次，uq 记 na（避免 4 个一模一样的随机臂）
+    selector_orders[("na", "random")] = random_order(len(hits), seed=args.seed)
+
     # 预注册 Amendment A7（2026-12-06）：所有选点器统一传 tie_seed=seed。
     # 不加这个参数时 rank_indices 对同分按**数据集原始行号**稳定排序；
     # isotonic 校准后 bbb test 405 个分子只有 21 个不同取值、最大同分块 92 个，
     # 于是 K=10 等价于「从 92 个同分分子里永远取表里最前面那 10 个」——
     # 把数据集行序这一与实验无关的偶然属性变成了决策变量。
-    # 四个策略全传（不只 calibrated_ucb），避免「部分随机化」的不对称。
-    for name in strategies:
-        if name == "random":
-            # 必须是完整排列，不能是「已排序的随机子集」
-            selector_orders[name] = random_order(len(hits), seed=args.seed)
-        elif name == "mu_top":
-            selector_orders[name] = mu_top(
-                fit_te.mu, fit_te.sigma, len(hits), tie_seed=args.seed
-            )
-        elif name == "ucb":
-            selector_orders[name] = ucb(
-                fit_te.mu, fit_te.sigma, len(hits), beta=beta, tie_seed=args.seed
-            )
-        else:
-            selector_orders[name] = calibrated_ucb(
-                mu_cal, sigma_cal, len(hits), beta=beta, tie_seed=args.seed
-            )
+    for uq_name, name in plan:
+        if uq_name == "na":
+            continue
+        mu_u, sd_u = uq_fits[uq_name]
+        if True:
+            key = (uq_name, name)
+            if name == "mu_top":
+                # 退化护栏：μ 为常数时排序全同分，结果只由平局规则决定
+                if np.unique(np.asarray(mu_u, dtype=float)).size == 1:
+                    uq_skipped[f"{uq_name}/{name}"] = UQ_DEGENERATE.get(
+                        (uq_name, name), "μ 为常数，排序全同分"
+                    )
+                    continue
+                selector_orders[key] = mu_top(mu_u, sd_u, len(hits), tie_seed=args.seed)
+            elif name == "ucb":
+                selector_orders[key] = ucb(
+                    mu_u, sd_u, len(hits), beta=beta, tie_seed=args.seed
+                )
+            elif name == "calibrated_ucb":
+                selector_orders[key] = calibrated_ucb(
+                    mu_u, sd_u, len(hits), beta=beta, tie_seed=args.seed
+                )
+    for k, why in uq_skipped.items():
+        print(f"[UQ] 跳过退化格 {k}：{why}")
     rows: List[dict] = []
     note = (
         f"WP2 {'先导' if args.pilot_split else '正式'}（{'先导划分' if args.pilot_split else '正式划分'}）；"
         f"UQ 不可用：{skipped or '无'}；"
+        f"本次展开 UQ：{args.uq}；退化的格：{uq_skipped or '无'}；"
         "WP2 为离线标注预算问题，budget 记为本轮的标注预算 K"
     )
-    for name, order in selector_orders.items():
+    # 默认组合（ensemble+conformal）保持与 A7 完全相同的 run_id，
+    # 一旦展开到其它 UQ（如 distance），所有臂统一加 <uq>_ 前缀以免撞 ID。
+    default_uq = sorted(args.uq) == sorted(UQ_DEFAULT)
+    for (uq_name, name), order in selector_orders.items():
         summary = summarize(hits, order, args.k)
         for k in args.k:
             cell = summary["at_k"].get(int(k), {})
-            run_id = f"A_wp2_{name}_{args.endpoint}_s{args.seed}_b{k}"
+            if default_uq or uq_name == "na":
+                run_id = f"A_wp2_{name}_{args.endpoint}_s{args.seed}_b{k}"
+            else:
+                run_id = f"A_wp2_{uq_name}_{name}_{args.endpoint}_s{args.seed}_b{k}"
             run_dir = out_root / run_id
             run_dir.mkdir(parents=True, exist_ok=True)
             metrics = {
                 "run_id": run_id,
                 "strategy": name,
+                "uq": uq_name,
                 "endpoint": args.endpoint,
                 "oracle": f"wp2:{args.endpoint}",
                 "task": task,
@@ -338,6 +431,11 @@ def main(argv=None) -> int:
                 "n_conflict_test": n_conflict_test,
                 "n_conflict_calib": n_conflict_calib,
                 "split": split_desc,
+                # 校准类型必须**按臂**记录：只有 conformal 臂用了校准；
+                # ensemble / distance 臂用的是原始预测，不能标成 isotonic。
+                "calibration_kind": (
+                    cal_info.get("kind") if uq_name == "conformal" else "none"
+                ),
                 "beta": beta,
                 "beta_selection": beta_info,
                 "alpha": args.alpha,
@@ -376,6 +474,10 @@ def main(argv=None) -> int:
                     "beta_selected_on": beta_info["on"],
                     "beta_insensitive": beta_info["insensitive"],
                     "endpoint": args.endpoint,
+                    "uq": uq_name,
+                    "calibration_kind": (
+                        cal_info.get("kind") if uq_name == "conformal" else "none"
+                    ),
                     "tie_policy": TIE_POLICY,
                     "protocol_revision": PROTOCOL_REVISION,
                     "tie_seed": int(args.seed),

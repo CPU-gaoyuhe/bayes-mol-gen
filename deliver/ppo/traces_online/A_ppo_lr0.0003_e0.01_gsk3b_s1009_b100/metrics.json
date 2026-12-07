@@ -1,0 +1,107 @@
+{
+  "run_id": "A_ppo_lr0.0003_e0.01_gsk3b_s1009_b100",
+  "oracle": "ppo:gsk3b",
+  "seed": 1009,
+  "budget": 100,
+  "charged": 100,
+  "best_value": 0.26,
+  "best_so_far_auc": 0.23349999999999999,
+  "calls_to_threshold": NaN,
+  "n_events": 134,
+  "status_counts": {
+    "ok": 100,
+    "invalid": 0,
+    "duplicate": 7,
+    "cached": 27,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 10,
+      "best": 0.01,
+      "mean_reward": 0.005
+    },
+    {
+      "round": 1,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 20,
+      "best": 0.26,
+      "mean_reward": 0.030000000000000002
+    },
+    {
+      "round": 2,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 30,
+      "best": 0.26,
+      "mean_reward": 0.01
+    },
+    {
+      "round": 3,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 40,
+      "best": 0.26,
+      "mean_reward": 0.013333333333333336
+    },
+    {
+      "round": 4,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 50,
+      "best": 0.26,
+      "mean_reward": 0.004
+    },
+    {
+      "round": 5,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 60,
+      "best": 0.26,
+      "mean_reward": 0.006153846153846154
+    },
+    {
+      "round": 6,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 70,
+      "best": 0.26,
+      "mean_reward": 0.006363636363636363
+    },
+    {
+      "round": 7,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 80,
+      "best": 0.26,
+      "mean_reward": 0.005
+    },
+    {
+      "round": 8,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 90,
+      "best": 0.26,
+      "mean_reward": 0.006111111111111111
+    },
+    {
+      "round": 9,
+      "proposed": 30,
+      "charged": 10,
+      "budget_used": 100,
+      "best": 0.26,
+      "mean_reward": 0.010434782608695653
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

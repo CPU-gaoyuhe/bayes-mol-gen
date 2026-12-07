@@ -1,0 +1,107 @@
+{
+  "run_id": "A_rand1_jnk3_s1002_b500",
+  "oracle": "ppo:jnk3",
+  "seed": 1002,
+  "budget": 500,
+  "charged": 466,
+  "best_value": 0.09,
+  "best_so_far_auc": 0.07292918454935622,
+  "calls_to_threshold": NaN,
+  "n_events": 1144,
+  "status_counts": {
+    "ok": 466,
+    "invalid": 3,
+    "duplicate": 229,
+    "cached": 446,
+    "failed": 0
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 50,
+      "best": 0.02,
+      "mean_reward": 0.0028846153846153843
+    },
+    {
+      "round": 1,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 100,
+      "best": 0.08,
+      "mean_reward": 0.005866666666666667
+    },
+    {
+      "round": 2,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 150,
+      "best": 0.08,
+      "mean_reward": 0.0033695652173913048
+    },
+    {
+      "round": 3,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 200,
+      "best": 0.08,
+      "mean_reward": 0.0031775700934579443
+    },
+    {
+      "round": 4,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 250,
+      "best": 0.08,
+      "mean_reward": 0.003947368421052633
+    },
+    {
+      "round": 5,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 300,
+      "best": 0.08,
+      "mean_reward": 0.005339805825242719
+    },
+    {
+      "round": 6,
+      "proposed": 150,
+      "charged": 43,
+      "budget_used": 343,
+      "best": 0.08,
+      "mean_reward": 0.0026
+    },
+    {
+      "round": 7,
+      "proposed": 150,
+      "charged": 50,
+      "budget_used": 393,
+      "best": 0.09,
+      "mean_reward": 0.003986486486486487
+    },
+    {
+      "round": 8,
+      "proposed": 150,
+      "charged": 45,
+      "budget_used": 438,
+      "best": 0.09,
+      "mean_reward": 0.004400000000000001
+    },
+    {
+      "round": 9,
+      "proposed": 150,
+      "charged": 28,
+      "budget_used": 466,
+      "best": 0.09,
+      "mean_reward": 0.005333333333333334
+    }
+  ],
+  "charge_policy": {
+    "charge_ok": true,
+    "charge_invalid": false,
+    "charge_duplicate": false,
+    "charge_cached": false,
+    "charge_failed": false
+  }
+}

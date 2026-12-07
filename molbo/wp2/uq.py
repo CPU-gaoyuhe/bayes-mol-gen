@@ -227,9 +227,9 @@ class MCDropoutUQ(BaseUQ):
 
     def __init__(self, *args, **kwargs) -> None:
         raise NotImplementedError(
-            "MC-dropout 需要 torch，本机未安装。"
-            "装好 E2 环境（组长 requirements.lock）后实现，"
-            "契约见本类 docstring。"
+            "MC-dropout 实现未完成（只有契约）。"
+            + _torch_note()
+            + "契约见本类 docstring。"
         )
 
 
@@ -248,8 +248,9 @@ class EvidentialUQ(BaseUQ):
 
     def __init__(self, *args, **kwargs) -> None:
         raise NotImplementedError(
-            "证据回归需要 torch，本机未安装；且分类端的证据法口径待组长确认。"
-            "契约见本类 docstring。"
+            "证据回归实现未完成（只有契约）；分类端的证据法口径尚未指定。"
+            + _torch_note()
+            + "契约见本类 docstring。"
         )
 
 
@@ -260,6 +261,25 @@ REGISTRY: Dict[str, type] = {
     "mc_dropout": MCDropoutUQ,
     "evidential": EvidentialUQ,
 }
+
+
+def _torch_note() -> str:
+    """桩的报错里附加 torch 的真实状态。
+
+    旧文案硬编码「本机未安装 torch」，与 `_HAS_TORCH` 无关 —— 实测 torch 2.9.1+cu128
+    可用时仍会这么报，属于误导。这里按实际状态生成。
+    """
+    if _HAS_TORCH:
+        try:
+            import torch
+
+            return (
+                f"（torch 可用：{torch.__version__}，CUDA {torch.cuda.is_available()}；"
+                "缺的是实现，不是依赖）"
+            )
+        except Exception:  # pragma: no cover
+            return "（torch 已装但导入失败）"
+    return "（缺 torch 依赖，且实现未完成）"
 
 
 def available() -> Dict[str, Optional[str]]:
