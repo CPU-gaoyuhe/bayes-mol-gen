@@ -149,5 +149,84 @@ class TestRunIdParsing(unittest.TestCase):
         self.assertIsNone(export_records._method_from_run_id("lead_smoke_random_qed_b20_s0"))
 
 
+
+
+class TestRunIdParsing(unittest.TestCase):
+    """export_records 的 run_id → strategy 解析。
+
+    组长审阅指出：新增的 ``ppo_lr<lr>_e<ent>`` 分支没有测试，
+    且 ``A_ppo_drd2_...`` 有被 lr 组误吞的风险。这里把 6 类格式全钉住。
+    """
+
+    def setUp(self) -> None:
+        from molbo.wp2.export_records import _method_from_run_id
+
+        self.f = _method_from_run_id
+
+    def test_legacy_ppo_without_lr(self):
+        """旧格式 A_ppo_<oracle>_... 必须解析成 ppo，不能被 lr 组吞掉。"""
+        self.assertEqual(self.f("A_ppo_drd2_s1000_b500"), "ppo")
+
+    def test_ppo_with_lr_and_entropy(self):
+        self.assertEqual(
+            self.f("A_ppo_lr0.1_e0.01_drd2_s1000_b500"), "ppo_lr0.1_e0.01"
+        )
+
+    def test_ppo_entropy_off_distinguished(self):
+        """熵关与熵开必须给出不同 strategy，否则两批数据会混。"""
+        a = self.f("A_ppo_lr0.1_e0.01_drd2_s1000_b500")
+        b = self.f("A_ppo_lr0.1_e0_gsk3b_s1000_b100")
+        self.assertNotEqual(a, b)
+        self.assertEqual(b, "ppo_lr0.1_e0")
+
+    def test_rand_with_and_without_sigma(self):
+        self.assertEqual(self.f("A_rand1.6_drd2_s1000_b500"), "rand1.6")
+        # 无 σ 的旧格式就是 "rand"（σ=1.0 的显示名由下游决定，这里不做归一化）
+        self.assertEqual(self.f("A_rand_drd2_s1000_b500"), "rand")
+
+    def test_ctrl(self):
+        self.assertEqual(self.f("A_ctrl_drd2_ei_s1000_b500"), "ei")
+        self.assertEqual(self.f("A_ctrl_drd2_vp_ei_s1000_b500"), "vp_ei")
+        self.assertEqual(self.f("A_ctrl_drd2_random_s1000_b500"), "random")
+
+    def test_wp2_ids_not_parsed_by_design(self):
+        """A_wp2_* 不由 run_id 反推 —— WP2 的 strategy 在 metrics/extra 里本来就有。
+
+        这条钉住设计意图：若哪天有人给 A_wp2_* 加了反推分支，这个测试会提醒他改文档。
+        """
+        self.assertIsNone(self.f("A_wp2_ucb_bbb_martins_s1000_b10"))
+
+    def test_wp2_strategy_comes_from_extra(self):
+        """WP2 的真实路径：strategy 来自 manifest.extra，不是 run_id。"""
+        from molbo.wp2.export_records import flatten
+
+        man = {"run_id": "A_wp2_ucb_bbb_martins_s1000_b10",
+               "extra": {"strategy": "ucb", "uq": "ensemble"}}
+        row = flatten(man, {"k": 10, "cell": {"hit_rate": 1.0}})
+        self.assertEqual(row["strategy"], "ucb")
+        self.assertEqual(row["uq"], "ensemble")
+
+    def test_unknown_id_returns_none(self):
+        self.assertIsNone(self.f("Z_something_else"))
+
+
+class TestUqColumnExported(unittest.TestCase):
+    """A-1：records 必须带 uq 列，且 flatten 要合并 manifest.extra。"""
+
+    def test_flatten_merges_extra(self):
+        from molbo.wp2.export_records import flatten
+
+        man = {
+            "run_id": "A_wp2_distance_ucb_herg_s1000_b10",
+            "seed": 1000,
+            "extra": {"tie_policy": "seeded", "protocol_revision": "A7", "uq": "distance"},
+        }
+        met = {"k": 10, "cell": {"hit_rate": 0.4}, "aurc": 0.5}
+        row = flatten(man, met)
+        self.assertEqual(row["uq"], "distance")
+        self.assertEqual(row["tie_policy"], "seeded")
+        self.assertEqual(row["protocol_revision"], "A7")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
