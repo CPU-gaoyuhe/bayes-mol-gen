@@ -32,11 +32,14 @@
 
 # 第 9 页的当前状态（重要，先说清楚）
 
-**相图本身还没生成。** 全库 7 个交付图件里没有任何相图类文件。
+**相图已生成。** `deliver/figs/phase_gain_vs_budget.pdf`（矢量）+ 同名 `.png` 预览 + `phase_gain_vs_budget_caption.md`（图注、三条必读、使用边界）。
 
-- 已裁定由**组长侧生成** `deliver/figs/phase_gain_vs_budget.pdf`（矢量）：横轴预算 B、纵轴 gains（method − random）、按 oracle 分线、标出 Holm 显著/不显著的格——这是它区别于普通趋势图的地方
-- **未拿到之前用 `deliver/figs/trend_best_so_far.png` 占位**，并在母版该页标「占位，待替换」
-- **不要自己画相图**，也不要因为没图就把这页砍掉或合并——这是方案 C2 贡献的唯一视觉载体，也是答辩最可能追问的一页
+- 版式：2×3 分面，5 个 oracle 各一格（DRD2 / GSK3β / JNK3 / logP-SA / QED），第 6 格为图例与口径说明
+- 横轴预算 B（20 → 1000），纵轴 gains = `best-so-far(method) − best-so-far(random)` 的 10 seed 配对均值
+- **五个分面共用同一纵轴**：QED 那条贴着零线的曲线是真实结论，不要为了「好看」单独缩放某一格
+- 实心点 + 黑边 = Holm 显著（只有 B=100 / B=500 有检验）；空心 = 不显著；灰底区 = B=1000（A6 描述性，无 p 值）
+- 插入时整页放这一张图，不要再叠别的图；图注从 `phase_gain_vs_budget_caption.md` 的中文图题取
+- **不要重绘、不要改配色、不要裁掉第 6 格的口径说明**——那格写明了「Holm 为自加、B=1000 无 p 值」，删了就是学术诚信问题
 - 逐字稿由组长亲写，你只负责版式与秒数，不许自己写讲稿
 
 # 内容纪律

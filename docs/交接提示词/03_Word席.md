@@ -53,9 +53,9 @@
 | `deliver/B/chembfn/bo_vs_random.pdf` | 矢量 | 存在（B 席） |
 | `deliver/B/server_best_scores.png` | PNG | 存在（B 席） |
 | `deliver/B/server_generation_quality.png` | PNG | 存在（B 席） |
-| `deliver/figs/phase_gain_vs_budget.pdf` | 矢量 | **未生成，组长侧在产** |
+| `deliver/figs/phase_gain_vs_budget.pdf` | 矢量 | **已生成**（图注与三条必读见 `deliver/figs/phase_gain_vs_budget_caption.md`） |
 
-⚠ **缺口**：主矩阵 5 个 oracle × 3 准则的逐预算曲线、JNK3 三支分叉图、在线确认对比图，均需组长后续追加或在内容包里以表代替。**不许自己画图凑数**，缺图就写表并从内容包取值。
+⚠ **缺口**：主矩阵 5 个 oracle 的逐预算曲线已由 `phase_gain_vs_budget.pdf` 覆盖（JNK3 三支在 B=1000 分叉的视觉证据也在这张图里）；**在线确认对比图仍缺**，该节用表代替。**不许自己画图凑数**，缺图就写表并从内容包取值。
 
 # 两个口径坑（抄错就是数据错误）
 
