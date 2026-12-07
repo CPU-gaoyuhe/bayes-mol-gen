@@ -3,7 +3,7 @@
 > 实验 A（urica001）· **只有描述量，不含 p 值**（检验归组长侧）
 > 环境号 E2；划分 `configs/splits/*.json`（正式）；`tie_policy=seeded`。
 
-来源：`runs_incoming/A/wp2_uq_records/records.csv`（400 行）
+来源：`runs_incoming/A/wp2_uq_records/records.csv`（480 行）
 
 ## 每格 n 与均值
 
@@ -13,6 +13,10 @@
 | bbb_martins | conformal | calibrated_ucb | 25 | 10 | 0.900 | -0.1345 |
 | bbb_martins | conformal | calibrated_ucb | 50 | 10 | 0.898 | -0.1345 |
 | bbb_martins | conformal | calibrated_ucb | 100 | 10 | 0.921 | -0.1345 |
+| bbb_martins | conformal | mu_top | 10 | 10 | 0.970 | -0.1594 |
+| bbb_martins | conformal | mu_top | 25 | 10 | 0.980 | -0.1594 |
+| bbb_martins | conformal | mu_top | 50 | 10 | 0.968 | -0.1594 |
+| bbb_martins | conformal | mu_top | 100 | 10 | 0.956 | -0.1594 |
 | bbb_martins | distance | ucb | 10 | 10 | 0.600 | +0.0378 |
 | bbb_martins | distance | ucb | 25 | 10 | 0.520 | +0.0378 |
 | bbb_martins | distance | ucb | 50 | 10 | 0.600 | +0.0378 |
@@ -33,6 +37,10 @@
 | herg | conformal | calibrated_ucb | 25 | 10 | 0.884 | -0.1172 |
 | herg | conformal | calibrated_ucb | 50 | 10 | 0.904 | -0.1172 |
 | herg | conformal | calibrated_ucb | 100 | 10 | 0.825 | -0.1172 |
+| herg | conformal | mu_top | 10 | 10 | 0.950 | -0.1299 |
+| herg | conformal | mu_top | 25 | 10 | 0.936 | -0.1299 |
+| herg | conformal | mu_top | 50 | 10 | 0.906 | -0.1299 |
+| herg | conformal | mu_top | 100 | 10 | 0.825 | -0.1299 |
 | herg | distance | ucb | 10 | 10 | 0.400 | +0.1145 |
 | herg | distance | ucb | 25 | 10 | 0.520 | +0.1145 |
 | herg | distance | ucb | 50 | 10 | 0.620 | +0.1145 |

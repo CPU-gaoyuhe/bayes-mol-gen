@@ -391,13 +391,12 @@ class TestUQArmPlan(unittest.TestCase):
         self.plan = plan_uq_arms
 
     def test_default_matches_a7(self):
-        """默认 ensemble+conformal 必须恰好给出 A7 的 4 个臂，不多不少。"""
+        """默认 ensemble+conformal 必须覆盖 A7 的 4 个臂（random/mu_top/ucb/calibrated_ucb）。"""
         plan, _ = self.plan(["ensemble", "conformal"])
-        self.assertEqual(
-            plan,
-            [("na", "random"), ("ensemble", "mu_top"),
-             ("ensemble", "ucb"), ("conformal", "calibrated_ucb")],
-        )
+        strategies = {s for _, s in plan}
+        self.assertEqual(strategies, {"random", "mu_top", "ucb", "calibrated_ucb"})
+        # 分类端点的 conformal 是 isotonic 且改 μ，所以 mu_top@conformal 是独立臂
+        self.assertIn(("conformal", "mu_top"), plan)
 
     def test_random_appears_once(self):
         """random 与 UQ 无关，三个 UQ 全开也只能出现一次。"""
@@ -408,6 +407,17 @@ class TestUQArmPlan(unittest.TestCase):
         plan, _ = self.plan(["ensemble", "distance", "conformal"])
         self.assertIn(("distance", "ucb"), plan)
 
+    def test_conformal_mu_top_is_independent_arm(self):
+        """分类端点的校准改 μ，所以 mu_top@conformal 不等于 mu_top@ensemble。"""
+        plan, _ = self.plan(["ensemble", "conformal"])
+        self.assertIn(("conformal", "mu_top"), plan)
+
+    def test_conformal_ucb_is_duplicate_of_calibrated_ucb(self):
+        """ucb 与 calibrated_ucb 函数体相同，只保留后者。"""
+        plan, skipped = self.plan(["conformal"])
+        self.assertNotIn(("conformal", "ucb"), plan)
+        self.assertIn("conformal/ucb", skipped)
+
     def test_mu_top_distance_is_excluded_with_reason(self):
         """mu_top@distance 必须被排除，且理由可读（μ 为常数）。"""
         plan, skipped = self.plan(["ensemble", "distance", "conformal"])
@@ -415,11 +425,13 @@ class TestUQArmPlan(unittest.TestCase):
         self.assertIn("distance/mu_top", skipped)
         self.assertIn("常数", skipped["distance/mu_top"])
 
-    def test_conformal_only_owns_calibrated_ucb(self):
-        """conformal 是校准器，不该重复产出 mu_top/ucb 臂。"""
-        plan, skipped = self.plan(["conformal"])
-        self.assertEqual(plan, [("na", "random"), ("conformal", "calibrated_ucb")])
-        self.assertIn("conformal/mu_top", skipped)
+    def test_conformal_owns_two_arms(self):
+        """conformal 只产出 mu_top 与 calibrated_ucb 两臂（ucb 与后者重复）。"""
+        plan, _ = self.plan(["conformal"])
+        self.assertEqual(
+            plan,
+            [("na", "random"), ("conformal", "mu_top"), ("conformal", "calibrated_ucb")],
+        )
 
     def test_unknown_uq_rejected(self):
         with self.assertRaises(ValueError):

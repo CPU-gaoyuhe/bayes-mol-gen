@@ -75,6 +75,28 @@ python -m molbo.wp2.export_records --runs deliver/ppo/traces_online \
   --include "A_ctrl_drd2" --out /tmp/records_online_check
 ```
 
+⚠ **重建后必须补 `pilot` 分层** —— `export_records` 不会自动生成这一列：
+
+```bash
+python - <<'PY'
+import csv
+from pathlib import Path
+p = Path("/tmp/records_online_check/records.csv")
+rows = list(csv.DictReader(open(p, encoding="utf-8")))
+names = list(rows[0].keys())
+if "pilot" not in names:
+    names.append("pilot")
+for r in rows:
+    r["pilot"] = "true" if int(r["seed"]) < 1000 else ""
+with open(p, "w", encoding="utf-8", newline="") as fh:
+    w = csv.DictWriter(fh, fieldnames=names); w.writeheader(); w.writerows(rows)
+PY
+```
+
+**验收口径**：重建后必须满足 **60 条 `pilot` 为空 + 30 条 `pilot=true`**
+（即 5 个先导 seed × 3 策略 × 2 预算 = 30），否则统计时会把先导记录混进正式组。
+`records.jsonl` 同样带 `pilot`，两处需一致。
+
 ## 6. 无 p 值声明
 
 本目录只提供**数据**。p 值、显著性判定归组长侧（《补加清单》§3 口径纪律），

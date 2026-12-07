@@ -48,7 +48,10 @@ from .uq import ConformalCalibrator, EnsembleUQ, IsotonicCalibrator, available
 UQ_ARMS = {
     "ensemble": ("mu_top", "ucb"),
     "distance": ("ucb",),
-    "conformal": ("calibrated_ucb",),
+    # ⚠ 分类端点的 "conformal" 实际是 **isotonic**，且它改的是 μ
+    # （mu_cal = iso.apply(mu)，σ = sqrt(p(1-p)) 再由 μ 推出）。
+    # 所以 mu_top@conformal 与 mu_top@ensemble 并不重复，必须单独跑。
+    "conformal": ("mu_top", "calibrated_ucb"),
 }
 
 #: 结构退化格：(uq, 策略) → 原因。不跑，但要在 note 里留痕。
@@ -58,10 +61,9 @@ UQ_DEGENERATE = {
         "取前 K 完全由平局规则决定 —— 与模型无关，故不跑",
     ("distance", "calibrated_ucb"):
         "对常数预测做 σ 校准语义弱且不增加信息，故不跑",
-    ("conformal", "mu_top"):
-        "conformal 只改 σ 不改 μ，mu_top 与 ensemble 臂重复",
     ("conformal", "ucb"):
-        "未校准的 ucb 属于 ensemble 臂，避免重复",
+        "ucb 与 calibrated_ucb 的函数体完全相同（score = μ + βσ），"
+        "只是入参命名不同；calibrated_ucb 已覆盖该格",
 }
 
 UQ_DEFAULT = ["ensemble", "conformal"]
@@ -429,6 +431,11 @@ def main(argv=None) -> int:
                 "n_conflict_test": n_conflict_test,
                 "n_conflict_calib": n_conflict_calib,
                 "split": split_desc,
+                # 校准类型必须**按臂**记录：只有 conformal 臂用了校准；
+                # ensemble / distance 臂用的是原始预测，不能标成 isotonic。
+                "calibration_kind": (
+                    cal_info.get("kind") if uq_name == "conformal" else "none"
+                ),
                 "beta": beta,
                 "beta_selection": beta_info,
                 "alpha": args.alpha,
@@ -468,6 +475,9 @@ def main(argv=None) -> int:
                     "beta_insensitive": beta_info["insensitive"],
                     "endpoint": args.endpoint,
                     "uq": uq_name,
+                    "calibration_kind": (
+                        cal_info.get("kind") if uq_name == "conformal" else "none"
+                    ),
                     "tie_policy": TIE_POLICY,
                     "protocol_revision": PROTOCOL_REVISION,
                     "tie_seed": int(args.seed),
