@@ -55,7 +55,7 @@
 | `deliver/B/server_generation_quality.png` | PNG | 存在（B 席） |
 | `deliver/figs/phase_gain_vs_budget.pdf` | 矢量 | **已生成**（图注与三条必读见 `deliver/figs/phase_gain_vs_budget_caption.md`） |
 
-⚠ **缺口**：主矩阵 5 个 oracle 的逐预算曲线已由 `phase_gain_vs_budget.pdf` 覆盖（JNK3 三支在 B=1000 分叉的视觉证据也在这张图里）；**在线确认对比图仍缺**，该节用表代替。**不许自己画图凑数**，缺图就写表并从内容包取值。
+⚠ **现状**：主矩阵逐预算曲线 → `phase_gain_vs_budget.pdf`；在线确认 → `online_confirm_drd2.pdf`（图注 `online_confirm_drd2_caption.md`，**含三条必读与禁做清单，插入前先读**）；WP2 → `fig_wp2_hitk.pdf` / `fig_wp2_aurc.pdf`。**图件总数 9 张（vs 要求 14–18）**，缺口集中在方法示意、流程类与附录图。**不许自己画图凑数**，缺图就写表并从内容包取值。
 
 # 两个口径坑（抄错就是数据错误）
 
