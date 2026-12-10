@@ -378,8 +378,13 @@ A7 扩展跑（2 端点 × 10 seed × 6 个选点臂 × 4 个 K = 480 run，
 
 ### 5.5.3 副族与 Caco2 边界
 
-**副族（对照 `random`，方向未变）**：三个选点器在两个端点上均显著优于随机，
+**副族（对照 `random`，方向未变）**：三个选点器在两个端点上的超额命中率与超额风险均朝收益方向，
 但 `calibrated_ucb` 是三者中最弱的一个。
+
+> ⚠ **该族不能写「显著」。**`deliver/stats/stats_wp2.csv` 中这 30 行 `family` 全为 `secondary_descriptive`，
+> `p_holm` 与 `reject_holm` 全为 `NaN`——交付的统计文件里**没有对这一族做任何检验**，
+> 只有主族（`calibrated_ucb` vs `ucb`，m=10）有 p 值。正文只能写「方向一致 / 描述性比较」。
+> 若确要作检验，须另立预注册族并说明多重校正方式。
 
 | 选点器 | bbb hit@10 | herg hit@10 | bbb AURC | herg AURC |
 |---|---:|---:|---:|---:|
