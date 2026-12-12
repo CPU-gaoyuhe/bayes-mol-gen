@@ -1,0 +1,40 @@
+{
+  "family": "budget_sweep_a8",
+  "budgets": [
+    20,
+    50,
+    200
+  ],
+  "oracles": [
+    "drd2",
+    "gsk3b",
+    "jnk3",
+    "logp_sa",
+    "qed"
+  ],
+  "methods": [
+    "ei",
+    "random",
+    "ucb",
+    "vp_ei"
+  ],
+  "n_seeds": 10,
+  "family_size_per_method_pair": 15,
+  "holm_alpha": 0.05,
+  "min_attainable_p_two_sided_n10": 0.001953125,
+  "holm_first_threshold": 0.0033333333333333335,
+  "max_family_size_for_rejection": 25,
+  "cells": 90,
+  "reject": 19,
+  "fail": 68,
+  "na": 3,
+  "counts_per_pair": {
+    "ei|random": 15,
+    "ei|ucb": 15,
+    "ei|vp_ei": 13,
+    "random|ucb": 15,
+    "random|vp_ei": 15,
+    "ucb|vp_ei": 14
+  },
+  "note": "A8 事后族扩展：run 由冻结流水线在 12/10 前产出，仅**分析阶段**由 {100,500} 扩到 {20,50,200}；主族 m=10 不变、独立校正。扩展方向保守（族变大 ⇒ 更难拒绝），不放大第一类错误。"
+}

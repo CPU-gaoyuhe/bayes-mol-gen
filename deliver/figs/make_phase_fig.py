@@ -88,6 +88,18 @@ for r in stats:
     key = (meth, r["oracle"].strip(), int(r["budget"]))
     sig[key] = (r["reject_holm"].strip().lower() == "true", r["note"].strip())
 
+# A8 预算扫描族（B∈{20,50,200}）：独立族、独立 Holm，标记方式与主族一致。
+# 两族在预算上不相交（主族 100/500，扫描族 20/50/200），故直接并入同一 sig 字典。
+sweep = load(D / "stats_sweep.csv",
+             ("method_a", "method_b", "oracle", "budget", "reject_holm", "note"))
+for r in sweep:
+    a, b = r["method_a"].strip(), r["method_b"].strip()
+    if "random" not in (a, b):
+        continue
+    meth = b if a == "random" else a
+    key = (meth, r["oracle"].strip(), int(r["budget"]))
+    sig[key] = (r["reject_holm"].strip().lower() == "true", r["note"].strip())
+
 oracles = ["drd2", "gsk3b", "jnk3", "logp_sa", "qed"]
 xs = list(range(len(BUDGETS)))
 
