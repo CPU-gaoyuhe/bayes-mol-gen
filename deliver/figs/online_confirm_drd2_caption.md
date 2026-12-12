@@ -11,7 +11,7 @@
 
 图 5-x　在线生成确认：DRD2 上四种取点准则的终点分布与配对差值
 
-## 英文 caption（英文摘要 / 投稿版用）
+## 英文 caption（**不进入报告正文**；2026-12-12 定稿已删除全部英文图题，本节仅留作英文摘要 / 投稿版备用）
 
 **Figure 5-x. Online-generation confirmation on DRD2.** (a) Best-so-far objective after
 B = 100 oracle calls; (b) after B = 500. Boxes span the interquartile range with the
