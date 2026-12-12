@@ -186,7 +186,8 @@ fig.tight_layout(rect=(0.045, 0.075, 1, 1))
 
 OUT.mkdir(parents=True, exist_ok=True)
 fig.savefig(OUT / "phase_gain_vs_budget.pdf")
-fig.savefig(OUT / "phase_gain_vs_budget.png", dpi=200)
+fig.savefig(OUT / "phase_gain_vs_budget.svg")          # 矢量版：Word/PPT 嵌入不再依赖位图
+fig.savefig(OUT / "phase_gain_vs_budget.png", dpi=300)  # 300 dpi 位图：旧版 Word 的回退显示
 plt.close(fig)
 
 with open(OUT / "phase_gain_vs_budget_data.csv", "w", newline="", encoding="utf-8") as fh:

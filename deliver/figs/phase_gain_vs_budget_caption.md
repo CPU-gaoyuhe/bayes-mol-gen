@@ -1,6 +1,6 @@
 # 图注：增益—预算相图
 
-文件：`deliver/figs/phase_gain_vs_budget.pdf`（矢量）/ `.png`（200 dpi 预览）
+文件：`deliver/figs/phase_gain_vs_budget.pdf`（矢量）/ `.png`（300 dpi 位图）/ `.svg`（矢量，Word 与 PPT 嵌入用）
 数据：`deliver/figs/phase_gain_vs_budget_data.csv`（90 点，可与图逐点核对）
 脚本：`deliver/figs/make_phase_fig.py`
 
